@@ -18,7 +18,8 @@ const nextConfig: NextConfig = {
           key: 'Content-Security-Policy',
           value: [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' https://matomo.daten.cool",
+            // React's development build needs eval for its debugging features.
+            `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''} https://matomo.daten.cool`,
             "style-src 'self' 'unsafe-inline'",
             "img-src 'self' data: https://matomo.daten.cool",
             "font-src 'self'",
@@ -58,4 +59,13 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default withPayload(nextConfig)
+// Payload asks every page for the color-scheme client hint with Critical-CH, which makes
+// Chromium load each first visit twice. Only the admin's theme reads that hint.
+const config = withPayload(nextConfig)
+const payloadHeaders = config.headers!
+config.headers = async () =>
+  (await payloadHeaders()).map((rule) =>
+    rule.headers.some((h) => h.key === 'Critical-CH') ? { ...rule, source: '/admin/:path*' } : rule
+  )
+
+export default config
