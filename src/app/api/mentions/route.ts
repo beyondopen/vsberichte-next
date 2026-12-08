@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getMentions } from '@/lib/queries/mentions'
+import { canonicalJurisdiction } from '@/lib/jurisdictions'
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams
@@ -10,7 +11,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Missing query parameter q' }, { status: 404 })
   }
 
-  const jurisdiction = searchParams.get('jurisdiction') || null
+  const rawJurisdiction = searchParams.get('jurisdiction')
+  const jurisdiction = rawJurisdiction ? (canonicalJurisdiction(rawJurisdiction) ?? rawJurisdiction) : null
   const minYearStr = searchParams.get('min_year')
   const maxYearStr = searchParams.get('max_year')
   const minYear = minYearStr ? parseInt(minYearStr, 10) : null

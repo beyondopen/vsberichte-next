@@ -5,11 +5,16 @@ export const jurisdictions = [
   ...reportInfo.abbreviations.map(([, name]) => name).sort(),
 ]
 
-const jurisdictionSet = new Set(jurisdictions)
+const byLowercase = new Map(jurisdictions.map((j) => [j.toLowerCase(), j]))
+
+/** The canonical spelling of a jurisdiction name in any case ("bund" -> "Bund"), or null if unknown. */
+export function canonicalJurisdiction(name: string): string | null {
+  return byLowercase.get(name.toLowerCase()) ?? null
+}
 
 /**
  * Parse a `jurisdiction` searchParams value (string | string[] | undefined)
- * into a sorted, de-duplicated array of KNOWN jurisdictions.
+ * into a sorted, de-duplicated array of KNOWN jurisdictions, in any case (`bund`).
  *
  * Unknown values are dropped silently — URLs are user-editable, and a bad
  * Behörde already yields zero rows today, never an error. Sorting makes
@@ -21,7 +26,7 @@ export function normalizeJurisdictions(
 ): string[] {
   if (!raw) return []
   const arr = Array.isArray(raw) ? raw : [raw]
-  const valid = arr.filter((j) => jurisdictionSet.has(j))
+  const valid = arr.map(canonicalJurisdiction).filter((j): j is string => j !== null)
   return Array.from(new Set(valid)).sort()
 }
 

@@ -76,6 +76,11 @@ describe('normalizeJurisdictions', () => {
     expect(normalizeJurisdictions('Bayern')).toEqual(['Bayern'])
   })
 
+  it('accepts the lowercase names of old links', () => {
+    expect(normalizeJurisdictions('bund')).toEqual(['Bund'])
+    expect(normalizeJurisdictions(['baden-württemberg', 'Bund'])).toEqual(['Baden-Württemberg', 'Bund'])
+  })
+
   it('accepts repeated params as an array', () => {
     expect(normalizeJurisdictions(['Bund', 'Bayern'])).toEqual(['Bayern', 'Bund'])
   })
