@@ -119,7 +119,7 @@ export default async function BerichtePage({ searchParams }: BerichtePageProps) 
   }
 
   return (
-    <main id="main-content">
+    <div>
       {/* Page Header */}
       <section className="pt-16 pb-10">
         <div className="max-w-6xl mx-auto px-6">
@@ -218,7 +218,7 @@ export default async function BerichtePage({ searchParams }: BerichtePageProps) 
                 const rowStart = Math.max(jurStartYear, minYear ?? jurStartYear)
 
                 return (
-                  <div key={jur}>
+                  <div key={jur} id={jur.toLowerCase()} className="scroll-mt-20">
                     <h2 className="font-headline font-bold text-2xl tracking-tight mb-3">
                       <Link
                         href={`/${slug}`}
@@ -418,6 +418,6 @@ export default async function BerichtePage({ searchParams }: BerichtePageProps) 
           </div>
         </div>
       </section>
-    </main>
+    </div>
   )
 }

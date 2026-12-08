@@ -1,5 +1,6 @@
 import { withPayload } from '@payloadcms/next/withPayload'
 import type { NextConfig } from 'next'
+import { PRIVACY_URL } from './src/lib/site'
 
 const onionHost = 'zq5xve7vxljrsccptc4wxmuebnuiglhylahfwahyw7dzlxc43em4w6yd.onion'
 
@@ -49,6 +50,10 @@ const nextConfig: NextConfig = {
       { source: '/blog/36c3', destination: '/news/verfassungsschutzberichte-auf-dem-36c3', permanent: true },
       { source: '/blog/urteil-im-anhang', destination: '/news/ein-urteil-im-anhang', permanent: true },
       { source: '/blog/neue-berichte-neues-feature', destination: '/news/neue-berichte-neues-feature', permanent: true },
+      // Blog images were uploaded to the media collection under the same file names.
+      { source: '/blog/images/:file', destination: '/cms/media/file/:file', permanent: true },
+      // The operator's privacy policy covers the site.
+      { source: '/seite/datenschutz', destination: PRIVACY_URL, permanent: false },
     ]
   },
 }

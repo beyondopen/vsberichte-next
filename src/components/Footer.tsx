@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { VsbMark } from "@/components/VsbMark";
+import { PRIVACY_URL } from "@/lib/site";
 
 export default function Footer() {
   return (
@@ -70,6 +71,14 @@ export default function Footer() {
               </li>
               <li>
                 <Link
+                  href="/seite/faq"
+                  className="hover:text-white transition-colors"
+                >
+                  FAQ
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/seite/kontakt"
                   className="hover:text-white transition-colors"
                 >
@@ -128,12 +137,9 @@ export default function Footer() {
             >
               Impressum
             </Link>
-            <Link
-              href="/seite/datenschutz"
-              className="hover:text-white transition-colors"
-            >
+            <a href={PRIVACY_URL} className="hover:text-white transition-colors">
               Datenschutz
-            </Link>
+            </a>
           </div>
         </div>
       </div>

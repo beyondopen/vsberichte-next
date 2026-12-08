@@ -1,6 +1,7 @@
-/** Frontmatter handling for the markdown news articles in content/news. */
+/** Frontmatter handling for the markdown content in content/news and content/pages. */
 
-export const REQUIRED = ['title', 'date', 'slug'] as const
+export const NEWS_REQUIRED = ['title', 'date', 'slug'] as const
+export const PAGE_REQUIRED = ['title', 'slug'] as const
 
 export type Post = { file: string; meta: Record<string, string | string[]>; body: string }
 
@@ -20,6 +21,6 @@ export function parsePost(file: string, text: string): Post {
   return { file, meta, body: match[2] }
 }
 
-export function missingFields(post: Post): string[] {
-  return REQUIRED.filter((key) => !post.meta[key]).map((key) => `${post.file}: ${key}`)
+export function missingFields(post: Post, required: readonly string[]): string[] {
+  return required.filter((key) => !post.meta[key]).map((key) => `${post.file}: ${key}`)
 }

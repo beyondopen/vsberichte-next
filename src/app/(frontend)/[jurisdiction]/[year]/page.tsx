@@ -51,7 +51,7 @@ export default async function DocumentPage({
   const jurSlug = jurisdictionToSlug(jurisdiction)
 
   return (
-    <main id="main-content">
+    <div>
       {/* Document Header */}
       <section className="pt-8 pb-12">
         <div className="max-w-6xl mx-auto px-6">
@@ -150,7 +150,7 @@ export default async function DocumentPage({
       <section className="pb-16">
         <div className="max-w-6xl mx-auto px-6">
           {pages.map((page) => (
-            <div key={page.id} className="max-w-3xl mx-auto mb-8">
+            <div key={page.id} id={String(page.page_number)} className="max-w-3xl mx-auto mb-8 scroll-mt-20">
               <div className="text-sm text-gray-400 dark:text-gray-500 font-mono mb-2">
                 Seite {page.page_number}
               </div>
@@ -191,6 +191,6 @@ export default async function DocumentPage({
           </div>
         </section>
       )}
-    </main>
+    </div>
   )
 }

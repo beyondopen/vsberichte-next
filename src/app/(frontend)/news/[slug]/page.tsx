@@ -102,7 +102,7 @@ export default async function NewsArticlePage({
         </header>
 
         {/* Article body */}
-        <article className="prose prose-gray dark:prose-invert max-w-none prose-lg prose-a:text-blue-700 dark:prose-a:text-blue-400 prose-td:py-1 [&_td>p]:my-0 [&_th>p]:my-0">
+        <article className="prose prose-gray dark:prose-invert max-w-none prose-lg prose-a:text-blue-700 dark:prose-a:text-blue-400 prose-td:py-1 prose-code:before:content-none prose-code:after:content-none [&_td>p]:my-0 [&_th>p]:my-0">
           <RichText data={post.content} />
         </article>
 

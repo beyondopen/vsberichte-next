@@ -3,7 +3,7 @@ import { execSync } from 'node:child_process'
 
 test.describe('News', () => {
   test.beforeAll(() => {
-    execSync('npx tsx scripts/seed-news.ts', { stdio: 'pipe', timeout: 120_000 })
+    execSync('npx tsx scripts/seed-content.ts', { stdio: 'pipe', timeout: 120_000 })
   })
 
   test('lists the four migrated articles', async ({ page }) => {

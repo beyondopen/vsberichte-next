@@ -181,7 +181,7 @@ export default async function SuchePage({ searchParams }: SearchPageProps) {
                         </div>
                         <h2 className="text-lg font-bold mb-3">
                           <Link
-                            href={`/${jurSlug}/${result.year}`}
+                            href={`/${jurSlug}/${result.year}#${result.page_number}`}
                             className="text-gray-900 dark:text-gray-100 hover:text-blue-700 dark:hover:text-blue-400 transition-colors"
                           >
                             Verfassungsschutzbericht {result.jurisdiction} {result.year}

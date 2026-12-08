@@ -16,10 +16,9 @@ docker compose run --rm cli python create_seed_pdf.py
 echo "Step 3: Ingesting seed documents..."
 docker compose run --rm cli python ingest.py "*seed*"
 
-# Step 4: CMS pages and the news articles from content/news
+# Step 4: CMS pages and news articles from content/pages and content/news
 echo "Step 4: Seeding pages and news..."
-mise exec -- npx tsx scripts/seed-pages.ts
-mise exec -- npx tsx scripts/seed-news.ts
+mise exec -- npx tsx scripts/seed-content.ts
 
 echo ""
 echo "=== Seed complete! ==="

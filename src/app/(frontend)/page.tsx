@@ -3,6 +3,7 @@ import Image from "next/image";
 import SearchForm from "@/components/SearchForm";
 import ChartCarousel from "@/components/ChartCarousel";
 import HomepageChart from "@/components/HomepageChart";
+import LegacyHashRedirect from "@/components/LegacyHashRedirect";
 import {
   getDocumentCount,
   getJurisdictionCount,
@@ -16,6 +17,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <LegacyHashRedirect />
       {/* Hero Section */}
       <section className="py-20 lg:py-28">
         <div className="max-w-6xl mx-auto px-6">
@@ -666,7 +668,7 @@ export default async function HomePage() {
       </section>
 
       {/* Newsletter Section */}
-      <section className="py-24">
+      <section id="newsletter" className="py-24 scroll-mt-20">
         <div className="max-w-xl mx-auto px-6">
           <div className="border border-gray-200 dark:border-gray-800 rounded-xl p-8 text-center">
             <h2 className="font-headline font-bold text-2xl mb-2">

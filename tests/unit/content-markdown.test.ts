@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parsePost, missingFields } from '@/lib/news-markdown'
+import { parsePost, missingFields, NEWS_REQUIRED, PAGE_REQUIRED } from '@/lib/content-markdown'
 
 describe('parsePost', () => {
   it('reads quoted strings, dates and tag lists', () => {
@@ -15,10 +15,14 @@ describe('parsePost', () => {
 
 describe('missingFields', () => {
   it('lists every missing required field', () => {
-    expect(missingFields(parsePost('c.md', '---\ntitle: T\n---\n'))).toEqual(['c.md: date', 'c.md: slug'])
+    expect(missingFields(parsePost('c.md', '---\ntitle: T\n---\n'), NEWS_REQUIRED)).toEqual(['c.md: date', 'c.md: slug'])
   })
 
   it('passes a complete post', () => {
-    expect(missingFields(parsePost('d.md', '---\ntitle: T\ndate: 2020-01-01\nslug: d\n---\n'))).toEqual([])
+    expect(missingFields(parsePost('d.md', '---\ntitle: T\ndate: 2020-01-01\nslug: d\n---\n'), NEWS_REQUIRED)).toEqual([])
+  })
+
+  it('does not require a date for pages', () => {
+    expect(missingFields(parsePost('e.md', '---\ntitle: T\nslug: e\n---\n'), PAGE_REQUIRED)).toEqual([])
   })
 })
