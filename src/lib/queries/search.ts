@@ -1,4 +1,5 @@
 import pool from '@/lib/db'
+import { CURRENT_REPORT_SQL } from '@/lib/variants'
 
 export interface SearchResult {
   id: number
@@ -38,6 +39,7 @@ export async function searchDocumentPages(
   // Build WHERE conditions
   const conditions: string[] = [
     `dp.search_vector @@ parse_websearch('pg_catalog.german', $1)`,
+    CURRENT_REPORT_SQL,
   ]
   const queryParams: (string | number | string[])[] = [query]
   let paramIndex = 2

@@ -5,10 +5,16 @@ export const PRIMARY_LANGUAGE = 'de'
 export const MAIN_DOCUMENT_TYPE = 'jahresbericht'
 
 /**
- * SQL condition (table alias `d`) for main reports: the German Jahresbericht,
+ * SQL condition (table alias `d`) for the current state of annual reports and their
+ * variants: no publications (slug), no earlier states (revision_date).
+ */
+export const CURRENT_REPORT_SQL = `d.slug = '' AND d.revision_date IS NULL`
+
+/**
+ * SQL condition (table alias `d`) for main reports: the current German Jahresbericht,
  * one per jurisdiction and year. Every count and trend is based on these alone.
  */
-export const MAIN_REPORT_SQL = `d.document_type = '${MAIN_DOCUMENT_TYPE}' AND d.language = '${PRIMARY_LANGUAGE}'`
+export const MAIN_REPORT_SQL = `d.document_type = '${MAIN_DOCUMENT_TYPE}' AND d.language = '${PRIMARY_LANGUAGE}' AND ${CURRENT_REPORT_SQL}`
 
 export interface Variant {
   documentType: string

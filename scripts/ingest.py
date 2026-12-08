@@ -121,7 +121,7 @@ def process_pdf(pdf_path, conn, document_type="jahresbericht", payload_id=None,
         cur.execute(
             """SELECT file_url FROM document
                WHERE jurisdiction = %s AND year = %s AND document_type = %s AND language = %s
-                 AND file_url <> %s""",
+                 AND slug = '' AND revision_date IS NULL AND file_url <> %s""",
             (jurisdiction, year, document_type, language, "/pdfs/" + pdf_path.name),
         )
         existing = cur.fetchone()

@@ -1,7 +1,7 @@
 import { unstable_cache } from 'next/cache'
 
 import pool from '@/lib/db'
-import { MAIN_DOCUMENT_TYPE, MAIN_REPORT_SQL, PRIMARY_LANGUAGE, type Variant } from '@/lib/variants'
+import { CURRENT_REPORT_SQL, MAIN_DOCUMENT_TYPE, MAIN_REPORT_SQL, PRIMARY_LANGUAGE, type Variant } from '@/lib/variants'
 import { jurisdictions } from '@/lib/jurisdictions'
 
 export interface Document {
@@ -41,12 +41,12 @@ export const getIndex = unstable_cache(
   let result
   if (documentType) {
     result = await pool.query<{ jurisdiction: string; year: number }>(
-      'SELECT jurisdiction, year FROM document WHERE document_type = $1 AND language = $2 ORDER BY jurisdiction, year DESC',
+      `SELECT d.jurisdiction, d.year FROM document d WHERE d.document_type = $1 AND d.language = $2 AND ${CURRENT_REPORT_SQL} ORDER BY d.jurisdiction, d.year DESC`,
       [documentType, PRIMARY_LANGUAGE]
     )
   } else {
     result = await pool.query<{ jurisdiction: string; year: number }>(
-      'SELECT jurisdiction, year FROM document ORDER BY jurisdiction, year DESC'
+      `SELECT d.jurisdiction, d.year FROM document d WHERE ${CURRENT_REPORT_SQL} ORDER BY d.jurisdiction, d.year DESC`
     )
   }
 
@@ -82,7 +82,7 @@ export interface YearBounds {
 export const getYearBounds = unstable_cache(
   async (): Promise<YearBounds> => {
     const result = await pool.query<{ min_year: number | null; max_year: number | null }>(
-      'SELECT MIN(year) AS min_year, MAX(year) AS max_year FROM document'
+      `SELECT MIN(d.year) AS min_year, MAX(d.year) AS max_year FROM document d WHERE ${CURRENT_REPORT_SQL}`
     )
     const { min_year, max_year } = result.rows[0]
     // Report years can't lie in the future — guards against bad ingests
@@ -109,33 +109,33 @@ export interface DocumentFilter {
  * Get documents matching the given filters.
  */
 export async function getFilteredDocuments(filters: DocumentFilter = {}): Promise<Document[]> {
-  let query = 'SELECT * FROM document WHERE 1=1'
+  let query = `SELECT * FROM document d WHERE ${CURRENT_REPORT_SQL}`
   const params: (string | number | string[])[] = []
   let paramIdx = 1
 
   if (filters.documentType && filters.documentType !== 'alle') {
-    query += ` AND document_type = $${paramIdx++}`
+    query += ` AND d.document_type = $${paramIdx++}`
     params.push(filters.documentType)
   }
   if (filters.language) {
-    query += ` AND language = $${paramIdx++}`
+    query += ` AND d.language = $${paramIdx++}`
     params.push(filters.language)
   }
   if (filters.jurisdictions && filters.jurisdictions.length > 0) {
     // pg binds a JS string array as a single text[] parameter
-    query += ` AND jurisdiction = ANY($${paramIdx++}::text[])`
+    query += ` AND d.jurisdiction = ANY($${paramIdx++}::text[])`
     params.push(filters.jurisdictions)
   }
   if (filters.minYear) {
-    query += ` AND year >= $${paramIdx++}`
+    query += ` AND d.year >= $${paramIdx++}`
     params.push(filters.minYear)
   }
   if (filters.maxYear) {
-    query += ` AND year <= $${paramIdx++}`
+    query += ` AND d.year <= $${paramIdx++}`
     params.push(filters.maxYear)
   }
 
-  query += ' ORDER BY year DESC, jurisdiction'
+  query += ' ORDER BY d.year DESC, d.jurisdiction'
   const { rows } = await pool.query(query, params)
   return rows
 }
@@ -152,6 +152,7 @@ export async function getDocument(
     `SELECT id, year, title, jurisdiction, file_url, num_pages, document_type, language
      FROM document
      WHERE jurisdiction = $1 AND year = $2 AND document_type = $3 AND language = $4
+       AND slug = '' AND revision_date IS NULL
      ORDER BY id
      LIMIT 1`,
     [jurisdiction, year, variant.documentType, variant.language]
@@ -164,7 +165,7 @@ export async function getEditions(jurisdiction: string, year: number): Promise<D
   const result = await pool.query<Document>(
     `SELECT d.id, d.year, d.title, d.jurisdiction, d.file_url, d.num_pages, d.document_type, d.language
      FROM document d
-     WHERE d.jurisdiction = $1 AND d.year = $2
+     WHERE d.jurisdiction = $1 AND d.year = $2 AND ${CURRENT_REPORT_SQL}
      ORDER BY (${MAIN_REPORT_SQL}) DESC, d.document_type, d.language, d.id`,
     [jurisdiction, year]
   )
@@ -253,7 +254,7 @@ export async function getRelatedYears(jurisdiction: string, excludeYear: number)
 /** Languages present in the corpus as ISO 639-1 codes, most documents first. */
 export async function getLanguages(): Promise<string[]> {
   const { rows } = await pool.query<{ language: string }>(
-    'SELECT language FROM document GROUP BY language ORDER BY COUNT(*) DESC, language'
+    `SELECT d.language FROM document d WHERE ${CURRENT_REPORT_SQL} GROUP BY d.language ORDER BY COUNT(*) DESC, d.language`
   )
   return rows.map((r) => r.language)
 }
