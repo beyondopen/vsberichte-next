@@ -15,11 +15,20 @@ test.describe('Homepage', () => {
     await expect(nav.getByRole('link', { name: 'News', exact: true })).toBeVisible()
   })
 
-  test('shows document statistics from database', async ({ page }) => {
+  test('shows corpus figures and the coverage matrix', async ({ page }) => {
     await page.goto('/')
-    // Should show real numbers from the seeded DB, not zeros
-    const statsSection = page.locator('text=Berichte').first()
-    await expect(statsSection).toBeVisible()
+    const stats = page.locator('dl')
+    await expect(stats.getByText('Jahresberichte')).toBeVisible()
+    const reports = await stats.locator('dt:has-text("Jahresberichte") + dd').textContent()
+    expect(Number(reports?.replace(/\./g, ''))).toBeGreaterThan(0)
+    const bund = page.getByRole('link', { name: /^Bund: \d+ Berichte/ })
+    await expect(bund).toHaveAttribute('href', '/berichte#bund')
+  })
+
+  test('shows no emoji', async ({ page }) => {
+    await page.goto('/')
+    const text = await page.locator('main').innerText()
+    expect(text).not.toMatch(/\p{Extended_Pictographic}/u)
   })
 
   test('has working search form', async ({ page }) => {

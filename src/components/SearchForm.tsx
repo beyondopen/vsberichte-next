@@ -37,13 +37,13 @@ export default function SearchForm({
 
   const inputClass =
     size === 'lg'
-      ? 'flex-1 px-5 py-3.5 rounded-lg text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-300'
-      : 'flex-1 px-4 py-2.5 rounded-lg text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+      ? 'w-full px-5 py-3.5 rounded-lg text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-300'
+      : 'w-full px-4 py-3 rounded-lg text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
 
   const buttonClass =
     size === 'lg'
       ? 'px-6 py-3.5 bg-gray-900 text-white rounded-lg font-medium hover:bg-gray-800 transition-colors'
-      : 'px-5 py-2.5 bg-blue-700 text-white rounded-lg font-medium hover:bg-blue-800 transition-colors'
+      : 'px-6 py-3 bg-blue-700 text-white rounded-lg font-medium hover:bg-blue-800 transition-colors'
 
   return (
     <div ref={wrapperRef} className="relative">

@@ -5,8 +5,7 @@ import {
   getIndex,
   getDocument,
   getDocumentPages,
-  getDocumentCount,
-  getJurisdictionCount,
+  getMainReportPageCount,
   getWordCount,
   getFilteredDocuments,
   getRelatedYears,
@@ -14,15 +13,13 @@ import {
 } from '@/lib/queries/documents'
 
 describe('documents queries (integration)', () => {
-  it('getDocumentCount returns seeded count', async () => {
-    const count = await getDocumentCount()
-    expect(count).toBeGreaterThanOrEqual(5) // at least seed data
-  })
-
-  it('getJurisdictionCount returns at least 4', async () => {
-    const count = await getJurisdictionCount()
-    // Seed data covers Bund, Bayern, Thüringen, Nordrhein-Westfalen
-    expect(count).toBeGreaterThanOrEqual(4)
+  it('getMainReportPageCount sums the pages of main reports only', async () => {
+    const { rows } = await pool.query<{ main: string; all: string }>(
+      `SELECT SUM(num_pages) FILTER (WHERE document_type = 'jahresbericht' AND language = 'de') AS main,
+              SUM(num_pages) AS all FROM document`
+    )
+    expect(Number(rows[0].all)).toBeGreaterThan(Number(rows[0].main))
+    expect(await getMainReportPageCount()).toBe(Number(rows[0].main))
   })
 
   it('getIndex returns jurisdictions with years', async () => {

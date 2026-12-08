@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, useCallback } from 'react'
 import ReactEChartsCore from 'echarts-for-react/lib/core'
 import echarts from '@/lib/echarts'
 import { useDarkMode } from '@/lib/useDarkMode'
+import { PER_WORDS, PER_WORDS_LABEL, formatPerWords } from '@/lib/frequency'
 
 interface TrendChartProps {
   statsData: [string, Record<number, number>][]
@@ -29,7 +30,7 @@ export default function TrendChart({ statsData, terms }: TrendChartProps) {
         grid: { left: 8, right: 16, top: 16, bottom: 40, containLabel: true },
         tooltip: {
           trigger: 'axis' as const,
-          valueFormatter: (v: number) => v.toFixed(6),
+          valueFormatter: (v: number) => `${formatPerWords(v / PER_WORDS)} ${PER_WORDS_LABEL}`,
         },
         legend: {
           bottom: 0,
@@ -46,12 +47,13 @@ export default function TrendChart({ statsData, terms }: TrendChartProps) {
         },
         yAxis: {
           type: 'value' as const,
-          name: 'rel. Häufigkeit',
+          name: `Erwähnungen ${PER_WORDS_LABEL}`,
           nameLocation: 'center' as const,
           nameGap: 60,
           axisLabel: {
             fontSize: 10,
             fontFamily: 'ui-monospace, SFMono-Regular, monospace',
+            formatter: (v: number) => formatPerWords(v / PER_WORDS),
           },
           splitNumber: 5,
         },
@@ -61,7 +63,7 @@ export default function TrendChart({ statsData, terms }: TrendChartProps) {
           smooth: false,
           lineStyle: { width: 3 },
           showSymbol: false,
-          data: sortedYears.map((y) => yearData[y] ?? 0),
+          data: sortedYears.map((y) => (yearData[y] ?? 0) * PER_WORDS),
         })),
       },
     }
@@ -82,7 +84,7 @@ export default function TrendChart({ statsData, terms }: TrendChartProps) {
   }, [isDark, terms])
 
   const handleExportCSV = useCallback(() => {
-    const rows = ['term,year,value']
+    const rows = ['term,year,mentions_per_word']
     for (const [term, yearData] of statsData) {
       for (const y of years) {
         rows.push(`${term},${y},${yearData[y] ?? 0}`)

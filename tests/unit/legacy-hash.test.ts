@@ -16,6 +16,8 @@ describe('legacyHashTarget', () => {
 
   it('leaves the newsletter anchor and unknown hashes on the page', () => {
     expect(legacyHashTarget('#newsletter')).toBeNull()
+    expect(legacyHashTarget('#offene-daten')).toBeNull()
+    expect(legacyHashTarget('#unterstuetzer')).toBeNull()
     expect(legacyHashTarget('')).toBeNull()
   })
 })

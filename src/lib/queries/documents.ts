@@ -186,29 +186,16 @@ export async function getDocumentPages(documentId: number): Promise<DocumentPage
 }
 
 /**
- * Get total number of documents. Cached: rendered on every homepage request.
+ * Total pages of all main reports.
  */
-export const getDocumentCount = unstable_cache(
+export const getMainReportPageCount = unstable_cache(
   async (): Promise<number> => {
-    const result = await pool.query<{ count: string }>('SELECT COUNT(*) as count FROM document')
-    return parseInt(result.rows[0].count, 10)
-  },
-  ['document-count'],
-  { revalidate: 3600, tags: ['corpus'] }
-)
-
-/**
- * Get count of distinct jurisdictions that have documents.
- * Cached: rendered on every homepage request.
- */
-export const getJurisdictionCount = unstable_cache(
-  async (): Promise<number> => {
-    const result = await pool.query<{ count: string }>(
-      'SELECT COUNT(DISTINCT jurisdiction) as count FROM document'
+    const result = await pool.query<{ pages: string | null }>(
+      `SELECT SUM(d.num_pages) AS pages FROM document d WHERE ${MAIN_REPORT_SQL}`
     )
-    return parseInt(result.rows[0].count, 10)
+    return parseInt(result.rows[0].pages ?? '0', 10)
   },
-  ['jurisdiction-count'],
+  ['main-report-page-count'],
   { revalidate: 3600, tags: ['corpus'] }
 )
 

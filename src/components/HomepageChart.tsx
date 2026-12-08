@@ -4,18 +4,20 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import ReactEChartsCore from 'echarts-for-react/lib/core'
 import echarts from '@/lib/echarts'
 import { useDarkMode } from '@/lib/useDarkMode'
+import { PER_WORDS, PER_WORDS_LABEL, formatPerWords } from '@/lib/frequency'
 
 interface HomepageChartProps {
   title: string
   subtitle: string
   queries: string[]
   height?: number
-  compact?: boolean
 }
 
 type StatsEntry = [string, Record<number, number>]
 
-export default function HomepageChart({ title, subtitle, queries, height = 224, compact = false }: HomepageChartProps) {
+/** /stats returns occurrences per word; the chart shows them per 100,000 words. */
+
+export default function HomepageChart({ title, subtitle, queries, height = 224 }: HomepageChartProps) {
   const [data, setData] = useState<StatsEntry[] | null>(null)
   const isDark = useDarkMode()
   const chartRef = useRef<ReactEChartsCore>(null)
@@ -57,30 +59,29 @@ export default function HomepageChart({ title, subtitle, queries, height = 224, 
     const years = Array.from(yearSet).sort((a, b) => a - b)
 
     return {
-      grid: compact
-        ? { left: 0, right: 8, top: 8, bottom: 24, containLabel: true }
-        : { left: 8, right: 16, top: 8, bottom: 32, containLabel: true },
+      grid: { left: 8, right: 16, top: 8, bottom: 32, containLabel: true },
       tooltip: {
         trigger: 'axis',
-        valueFormatter: (v: number) => v.toFixed(6),
+        valueFormatter: (v: number) => `${formatPerWords(v / PER_WORDS)} ${PER_WORDS_LABEL}`,
       },
       legend: {
         bottom: 0,
-        textStyle: { fontSize: compact ? 11 : 12 },
+        textStyle: { fontSize: 12 },
       },
       xAxis: {
         type: 'category',
         data: years.map(String),
         boundaryGap: false,
-        axisLabel: { fontSize: compact ? 10 : 11 },
+        axisLabel: { fontSize: 11 },
       },
       yAxis: {
         type: 'value',
         axisLabel: {
-          fontSize: compact ? 9 : 10,
+          fontSize: 10,
           fontFamily: 'ui-monospace, SFMono-Regular, monospace',
+          formatter: (v: number) => formatPerWords(v / PER_WORDS),
         },
-        splitNumber: compact ? 3 : 4,
+        splitNumber: 4,
       },
       series: data.map(([term, yearData]) => ({
         name: term,
@@ -88,17 +89,17 @@ export default function HomepageChart({ title, subtitle, queries, height = 224, 
         smooth: false,
         lineStyle: { width: 3 },
         showSymbol: false,
-        data: years.map((y) => yearData[y] ?? 0),
+        data: years.map((y) => (yearData[y] ?? 0) * PER_WORDS),
       })),
     }
-  }, [data, compact])
+  }, [data])
 
   return (
     <>
       <h3 className="font-bold mb-1">{title}</h3>
       <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">{subtitle}</p>
       {data ? (
-        <div aria-label={`Liniendiagramm: ${title}`}>
+        <div role="img" aria-label={`Liniendiagramm: ${title}`}>
           <ReactEChartsCore
             ref={chartRef}
             key={themeName}
@@ -115,7 +116,7 @@ export default function HomepageChart({ title, subtitle, queries, height = 224, 
           className="border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-lg flex items-center justify-center"
           style={{ height: `${height}px` }}
         >
-          <span className="text-sm text-gray-400 dark:text-gray-500">Lade Daten&hellip;</span>
+          <span className="text-sm text-gray-600 dark:text-gray-400">Lade Daten&hellip;</span>
         </div>
       )}
     </>

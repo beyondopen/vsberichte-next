@@ -5,6 +5,7 @@ import { getMentions } from '@/lib/queries/mentions'
 import { getYearBounds } from '@/lib/queries/documents'
 import { jurisdictions, normalizeJurisdictions } from '@/lib/jurisdictions'
 import TrendChart from '@/components/TrendChart'
+import { PER_WORDS_LABEL, formatPerWords } from '@/lib/frequency'
 import Heatmap from '@/components/Heatmap'
 import FilterPanel from '@/components/filters/FilterPanel'
 import { FilterSubmit } from '@/components/filters/FilterBar'
@@ -260,6 +261,9 @@ export default async function AnalysePage({ searchParams }: AnalysePageProps) {
               </summary>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
+                  <caption className="px-6 py-3 text-left text-sm text-gray-600 dark:text-gray-400">
+                    Erwähnungen {PER_WORDS_LABEL} im jeweiligen Berichtsjahr
+                  </caption>
                   <thead>
                     <tr className="border-t border-gray-200 dark:border-gray-800">
                       <th className="px-6 py-3 text-left font-semibold text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-800/50">
@@ -289,7 +293,7 @@ export default async function AnalysePage({ searchParams }: AnalysePageProps) {
                             key={term}
                             className="px-6 py-2.5 text-right tabular-nums text-gray-600 dark:text-gray-400"
                           >
-                            {(yearData[year] ?? 0).toFixed(6)}
+                            {formatPerWords(yearData[year] ?? 0)}
                           </td>
                         ))}
                       </tr>
@@ -418,7 +422,7 @@ export default async function AnalysePage({ searchParams }: AnalysePageProps) {
         <div className="max-w-6xl mx-auto px-6">
           <p className="text-sm text-gray-500 dark:text-gray-400 max-w-2xl mt-12 leading-relaxed">
             Hinweis zur Methodik: Der Zeitverlauf zeigt die relative Häufigkeit — absolute
-            Erwähnungen pro Jahr dividiert durch die Gesamtzahl aller Wörter in dem Jahr; er
+            Erwähnungen pro Jahr je 100.000 Wörter aller Berichte des Jahres; er
             beginnt 1993, da ältere Jahrgänge nicht ausreichend abgedeckt sind. Die Heatmap
             zählt die Seiten, auf denen der Begriff vorkommt, und reicht weiter zurück.
           </p>
