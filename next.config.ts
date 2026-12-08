@@ -42,6 +42,13 @@ const nextConfig: NextConfig = {
     return [
       { source: '/trends', destination: '/analyse', permanent: true },
       { source: '/regional', destination: '/analyse', permanent: true },
+      { source: '/impressum', destination: '/seite/impressum', permanent: true },
+      // Blog posts became news articles with longer slugs.
+      { source: '/blog', destination: '/news', permanent: true },
+      { source: '/blog/launch', destination: '/news/launch-verfassungsschutzberichte-de-ist-online', permanent: true },
+      { source: '/blog/36c3', destination: '/news/verfassungsschutzberichte-auf-dem-36c3', permanent: true },
+      { source: '/blog/urteil-im-anhang', destination: '/news/ein-urteil-im-anhang', permanent: true },
+      { source: '/blog/neue-berichte-neues-feature', destination: '/news/neue-berichte-neues-feature', permanent: true },
     ]
   },
 }
