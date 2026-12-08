@@ -14,6 +14,33 @@ export interface Document {
   document_type: string
   /** ISO 639-1 code, e.g. "de". */
   language: string
+  /** Day of an earlier state (YYYY-MM-DD); null for the current one. */
+  revision_date: string | null
+  revision_note: string | null
+  source_url: string | null
+  /** Evidence for why an earlier state was replaced. */
+  sources: Source[]
+}
+
+export interface Source {
+  kind: 'urteil' | 'beschluss' | 'pressemitteilung' | 'presse' | 'drucksache' | 'amtlich'
+  title: string
+  url: string
+  /** YYYY-MM-DD */
+  date?: string
+  /** Court file number */
+  docket?: string
+}
+
+/** An earlier state of a document, superseded by the current one. */
+export interface Revision {
+  id: number
+  revision_date: string
+  revision_note: string | null
+  source_url: string | null
+  sources: Source[]
+  file_url: string
+  num_pages: number
 }
 
 export interface DocumentPage {
@@ -140,30 +167,49 @@ export async function getFilteredDocuments(filters: DocumentFilter = {}): Promis
   return rows
 }
 
+const MAIN_VARIANT: Variant = { documentType: MAIN_DOCUMENT_TYPE, language: PRIMARY_LANGUAGE }
+
 /**
- * Get a single document by jurisdiction and year.
+ * Get a single document by jurisdiction and year: the current state, or the
+ * earlier state of the given day (YYYY-MM-DD).
  */
 export async function getDocument(
   jurisdiction: string,
   year: number,
-  variant: Variant = { documentType: MAIN_DOCUMENT_TYPE, language: PRIMARY_LANGUAGE }
+  variant: Variant = MAIN_VARIANT,
+  revisionDate: string | null = null
 ): Promise<Document | null> {
   const result = await pool.query<Document>(
-    `SELECT id, year, title, jurisdiction, file_url, num_pages, document_type, language
+    `SELECT id, year, title, jurisdiction, file_url, num_pages, document_type, language,
+            to_char(revision_date, 'YYYY-MM-DD') AS revision_date, revision_note, source_url, sources
      FROM document
      WHERE jurisdiction = $1 AND year = $2 AND document_type = $3 AND language = $4
-       AND slug = '' AND revision_date IS NULL
+       AND slug = '' AND revision_date IS NOT DISTINCT FROM $5::date
      ORDER BY id
      LIMIT 1`,
-    [jurisdiction, year, variant.documentType, variant.language]
+    [jurisdiction, year, variant.documentType, variant.language, revisionDate]
   )
   return result.rows[0] ?? null
+}
+
+/** Earlier states of a report or variant, newest first. */
+export async function getRevisions(jurisdiction: string, year: number, variant: Variant = MAIN_VARIANT): Promise<Revision[]> {
+  const result = await pool.query<Revision>(
+    `SELECT id, to_char(revision_date, 'YYYY-MM-DD') AS revision_date, revision_note, source_url, sources, file_url, num_pages
+     FROM document
+     WHERE jurisdiction = $1 AND year = $2 AND document_type = $3 AND language = $4
+       AND slug = '' AND revision_date IS NOT NULL
+     ORDER BY revision_date DESC`,
+    [jurisdiction, year, variant.documentType, variant.language]
+  )
+  return result.rows
 }
 
 /** All documents of one jurisdiction and year: the main report and its variants, main report first. */
 export async function getEditions(jurisdiction: string, year: number): Promise<Document[]> {
   const result = await pool.query<Document>(
-    `SELECT d.id, d.year, d.title, d.jurisdiction, d.file_url, d.num_pages, d.document_type, d.language
+    `SELECT d.id, d.year, d.title, d.jurisdiction, d.file_url, d.num_pages, d.document_type, d.language,
+            d.revision_date, d.revision_note, d.source_url, d.sources
      FROM document d
      WHERE d.jurisdiction = $1 AND d.year = $2 AND ${CURRENT_REPORT_SQL}
      ORDER BY (${MAIN_REPORT_SQL}) DESC, d.document_type, d.language, d.id`,

@@ -67,7 +67,24 @@ class ReadSidecar(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "title"):
             read_sidecar(*self.sidecar("vsbericht-2023-flyer-x.pdf", {"publish": True}))
         fields = read_sidecar(*self.sidecar("vsbericht-2023-flyer-x.pdf", {"publish": True, "title": "Flyer X"}))
-        self.assertEqual(fields, {"title": "Flyer X", "revision_note": None, "source_url": None})
+        self.assertEqual(fields, {"title": "Flyer X", "revision_note": None, "source_url": None, "sources": []})
+
+    def test_sources(self):
+        name = "vsbericht-2019--stand-2020-07-09.pdf"
+        ok = {"kind": "beschluss", "title": "OVG", "date": "2020-11-06", "docket": "OVG 1 S 99.19", "url": "https://example.org/b"}
+        fields = read_sidecar(*self.sidecar(name, {"publish": True, "revision_note": "x", "sources": [ok]}))
+        self.assertEqual(fields["sources"], [ok])
+        for bad, message in (
+            ({**ok, "kind": "blog"}, "kind must be"),
+            ({**ok, "url": "http://example.org"}, "https url"),
+            ({**ok, "date": "06.11.2020"}, "YYYY-MM-DD"),
+            ({**ok, "date": "20201106"}, "YYYY-MM-DD"),
+            ({**ok, "date": "2020-W45-5"}, "YYYY-MM-DD"),
+            ({**ok, "date": "2020-02-30"}, "day is out of range"),
+            ({**ok, "court": "OVG"}, "allows only"),
+        ):
+            with self.assertRaisesRegex(ValueError, message):
+                read_sidecar(*self.sidecar(name, {"publish": True, "revision_note": "x", "sources": [bad]}))
 
 
 if __name__ == "__main__":

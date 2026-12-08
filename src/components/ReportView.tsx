@@ -1,21 +1,36 @@
 import Link from 'next/link'
-import { getDocumentPages, getWordCount, getRelatedYears, getEditions, type Document } from '@/lib/queries/documents'
+import { getDocument, getDocumentPages, getWordCount, getRelatedYears, getEditions, getRevisions, type Document, type Source } from '@/lib/queries/documents'
 import { jurisdictionToSlug } from '@/lib/jurisdictions'
-import { documentPath, variantLabel, variantSlug } from '@/lib/variants'
+import { documentPath, formatRevisionDate, revisionPath, variantLabel, variantSlug } from '@/lib/variants'
 import { PageImage } from '@/components/PageImage'
 
-/** Viewer of one document: header, edition switcher, page images, other years. */
+const SOURCE_KIND_LABELS: Record<Source['kind'], string> = {
+  urteil: 'Urteil',
+  beschluss: 'Beschluss',
+  pressemitteilung: 'Pressemitteilung',
+  presse: 'Presse',
+  drucksache: 'Drucksache',
+  amtlich: 'Amtliche Mitteilung',
+}
+
+const linkClass = 'text-blue-700 dark:text-blue-400 underline underline-offset-2 hover:text-blue-800 dark:hover:text-blue-300'
+
+/** Viewer of one document: header, edition switcher, version history, page images, other years. */
 export default async function ReportView({ doc }: { doc: Document }) {
   const { jurisdiction, year } = doc
-  const [pages, wordCount, relatedYears, editions] = await Promise.all([
+  const variant = { documentType: doc.document_type, language: doc.language }
+  const [pages, wordCount, relatedYears, editions, revisions, current] = await Promise.all([
     getDocumentPages(doc.id),
     getWordCount(doc.id),
     getRelatedYears(jurisdiction, year),
     getEditions(jurisdiction, year),
+    getRevisions(jurisdiction, year, variant),
+    doc.revision_date ? getDocument(jurisdiction, year, variant) : doc,
   ])
 
   const jurSlug = jurisdictionToSlug(jurisdiction)
-  const variant = { documentType: doc.document_type, language: doc.language }
+  const currentPath = documentPath(jurSlug, year, variant)
+  const outdated = doc.revision_date
   const exportKey = [jurSlug, year, variantSlug(variant)].filter(Boolean).join('-')
   const apiPath = ['/api', jurSlug, year, variantSlug(variant)].filter(Boolean).join('/')
   const edition = variantLabel(variant)
@@ -50,6 +65,52 @@ export default async function ReportView({ doc }: { doc: Document }) {
               {jurisdiction}
             </Link>
           </nav>
+
+          {outdated && (
+            <div
+              role="note"
+              aria-labelledby="outdated-heading"
+              className="mb-8 max-w-3xl rounded-lg border-2 border-rose-600 bg-rose-50 dark:bg-rose-950/40 p-5 text-rose-950 dark:text-rose-50"
+            >
+              <p id="outdated-heading" className="font-bold text-lg">
+                Veraltete Fassung vom {formatRevisionDate(outdated)}
+              </p>
+              <p className="mt-1 leading-relaxed">
+                Die Behörde hat diesen Bericht später durch eine andere Fassung ersetzt.
+                {doc.revision_note && <> Unterschied: {doc.revision_note}</>}
+                {!current && <> Die aktuelle Fassung liegt im Archiv noch nicht vor.</>}
+              </p>
+              {doc.sources.length > 0 && (
+                <div className="mt-3">
+                  <p className="font-semibold">Belege zur Änderung</p>
+                  <ul className="mt-1 space-y-1">
+                    {doc.sources.map((s) => (
+                      <li key={s.url}>
+                        <span className="font-medium">{SOURCE_KIND_LABELS[s.kind]}:</span>{' '}
+                        <a href={s.url} className="underline underline-offset-2">
+                          {s.title}
+                        </a>
+                        {s.date && <>, {formatRevisionDate(s.date)}</>}
+                        {s.docket && <>, Az. {s.docket}</>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+                {current && (
+                  <Link href={currentPath} className="font-semibold underline underline-offset-2">
+                    Zur aktuellen Fassung
+                  </Link>
+                )}
+                {doc.source_url && (
+                  <a href={doc.source_url} className="underline underline-offset-2">
+                    Quelle dieser Fassung
+                  </a>
+                )}
+              </p>
+            </div>
+          )}
 
           {/* Badge */}
           <div className="mb-4">
@@ -100,6 +161,49 @@ export default async function ReportView({ doc }: { doc: Document }) {
             </nav>
           )}
 
+          {revisions.length > 0 && (
+            <section aria-labelledby="versions-heading" className="mb-8 max-w-3xl">
+              <h2 id="versions-heading" className="text-sm font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">
+                Versionen dieses Berichts
+              </h2>
+              <ol className="divide-y divide-gray-200 dark:divide-gray-700 border-y border-gray-200 dark:border-gray-700">
+                {current && (
+                  <li className="py-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className="inline-block rounded bg-emerald-700 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-white">
+                      Aktuell
+                    </span>
+                    <Link href={currentPath} aria-current={outdated ? undefined : 'page'} className={linkClass}>
+                      Aktuelle Fassung
+                    </Link>
+                    {!outdated && <span className="text-sm text-gray-600 dark:text-gray-400">(wird hier angezeigt)</span>}
+                  </li>
+                )}
+                {revisions.map((r) => (
+                  <li key={r.id} className="py-3">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <span className="inline-block rounded bg-rose-700 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-white">
+                        Veraltet
+                      </span>
+                      <Link
+                        href={revisionPath(jurSlug, year, variant, r.revision_date)}
+                        aria-current={r.id === doc.id ? 'page' : undefined}
+                        className={linkClass}
+                      >
+                        Fassung vom {formatRevisionDate(r.revision_date)}
+                      </Link>
+                      <span className="text-sm text-gray-600 dark:text-gray-400">
+                        {r.num_pages} Seiten{r.id === doc.id && ' (wird hier angezeigt)'}
+                      </span>
+                    </div>
+                    {r.revision_note && (
+                      <p className="mt-1 text-sm text-gray-700 dark:text-gray-300">{r.revision_note}</p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
           {/* Action Buttons */}
           <div className="flex flex-wrap gap-3 mb-8">
             <a
@@ -121,18 +225,22 @@ export default async function ReportView({ doc }: { doc: Document }) {
               </svg>
               PDF herunterladen
             </a>
-            <a
-              href={`/text-export/${exportKey}`}
-              className="inline-flex items-center gap-2 px-5 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg font-medium text-gray-700 dark:text-gray-300 hover:border-gray-400 dark:hover:border-gray-500 transition-colors"
-            >
-              Als Text
-            </a>
-            <a
-              href={apiPath}
-              className="inline-flex items-center gap-2 px-5 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg font-medium text-gray-700 dark:text-gray-300 hover:border-gray-400 dark:hover:border-gray-500 transition-colors"
-            >
-              JSON-API
-            </a>
+            {!outdated && (
+              <>
+                <a
+                  href={`/text-export/${exportKey}`}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg font-medium text-gray-700 dark:text-gray-300 hover:border-gray-400 dark:hover:border-gray-500 transition-colors"
+                >
+                  Als Text
+                </a>
+                <a
+                  href={apiPath}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg font-medium text-gray-700 dark:text-gray-300 hover:border-gray-400 dark:hover:border-gray-500 transition-colors"
+                >
+                  JSON-API
+                </a>
+              </>
+            )}
           </div>
 
           {/* Legal Note */}
@@ -151,7 +259,7 @@ export default async function ReportView({ doc }: { doc: Document }) {
         <div className="max-w-6xl mx-auto px-6">
           {pages.map((page) => (
             <div key={page.id} id={String(page.page_number)} className="max-w-3xl mx-auto mb-8 scroll-mt-20">
-              <div className="text-sm text-gray-400 dark:text-gray-500 font-mono mb-2">
+              <div className="text-sm text-gray-600 dark:text-gray-400 font-mono mb-2">
                 Seite {page.page_number}
               </div>
               <PageImage
@@ -163,7 +271,7 @@ export default async function ReportView({ doc }: { doc: Document }) {
           ))}
 
           {pages.length > 0 && (
-            <p className="text-sm text-gray-400 dark:text-gray-500 text-center mb-16">
+            <p className="text-sm text-gray-600 dark:text-gray-400 text-center mb-16">
               Alle {doc.num_pages} Seiten werden beim Scrollen geladen.
             </p>
           )}

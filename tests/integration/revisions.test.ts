@@ -7,6 +7,7 @@ import {
   getFilteredDocuments,
   getIndex,
   getMainReportPageCount,
+  getRevisions,
 } from '@/lib/queries/documents'
 import { getMentions } from '@/lib/queries/mentions'
 import { getTermStats } from '@/lib/queries/stats'
@@ -73,6 +74,17 @@ describe('publications and earlier states (integration)', () => {
 
   it('does not find earlier states or publications in the default search', async () => {
     expect((await searchDocumentPages(PROBE)).total).toBe(0)
+  })
+
+  it('resolves earlier states by day and lists them with the report', async () => {
+    const revision = await getDocument('Bund', 2023, undefined, '2023-06-01')
+    expect(revision?.file_url).toBe(files[0])
+    expect(revision?.revision_date).toBe('2023-06-01')
+    expect(await getDocument('Bund', 2023, undefined, '2023-06-02')).toBeNull()
+    expect((await getDocument('Bund', 2023))?.revision_date).toBeNull()
+    const revisions = await getRevisions('Bund', 2023)
+    expect(revisions.map((r) => [r.file_url, r.revision_date])).toEqual([[files[0], '2023-06-01']])
+    expect(await getRevisions('Bund', 2023, { documentType: 'kurzfassung', language: 'de' })).toEqual([])
   })
 
   it('allows one current state and one earlier state per date', async () => {

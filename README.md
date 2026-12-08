@@ -50,11 +50,16 @@ the ingestion refuses a missing decision and `false`, and unpublished states
 stay in a closed archive outside the data directory:
 
 ```json
-{ "publish": true, "title": "…", "revision_note": "…", "source_url": "https://…" }
+{ "publish": true, "title": "…", "revision_note": "…", "source_url": "https://…",
+  "sources": [{ "kind": "urteil", "title": "…", "date": "2013-06-26",
+                "docket": "6 C 4.12", "url": "https://…" }] }
 ```
 
 `title` is required for publications, `revision_note` for earlier states,
-`source_url` is optional. Earlier states and publications stay out of the
+`source_url` and `sources` are optional. `sources` is the evidence for a
+change: `kind` is one of `urteil`, `beschluss`, `pressemitteilung`, `presse`,
+`drucksache`, `amtlich`; `title` and an https `url` are required, `date` and
+`docket` optional. Earlier states and publications stay out of the
 lists, figures, analysis and default search.
 
 Each state, year, type, language, slug and state date exists once; the
@@ -132,6 +137,36 @@ Reports appear during the year after the one they cover. For each new PDF:
 
 Uploading a PDF in the Payload admin (`Documents`) runs the same steps 3 and 5
 through the worker, except for the ZIP archives.
+
+## Earlier states
+
+Authorities replace reports after publication: preliminary editions, press
+editions, corrections, removals after court orders. The archive keeps such
+earlier states next to the current one.
+
+- The viewer of a report lists all states, marks the current one and links
+  each earlier state at `/<state>/<year>[/<variant>]/stand/<YYYY-MM-DD>`.
+  An earlier state opens with a notice that it is outdated, what differs and
+  a link to the current state, followed by its sources. The JSON API of the current report lists the
+  earlier states under `revisions`.
+- `scripts/wayback.py list` lists the PDFs the Wayback Machine holds from the
+  authorities' sites; `fetch` downloads them. Its digests match the SHA-1
+  (base32) of a file, so files already in the archive drop out unread.
+- `scripts/compare_states.py earlier.pdf later.pdf [--blocks]` diffs the text
+  of two files. Removed or added passages of 12 words and more mark a real
+  change; many small edits alone mostly mean a different text layer (OCR).
+- When the authority replaces a report with a newer file, the file in the
+  archive becomes an earlier state: put its sidecar into `pdfs/`, run
+  `python demote.py vsbericht-2024 2025-06-10` (dry run, then `--apply`),
+  then ingest the newer file under the old name. Pages and text stay; PDF,
+  images and word positions are copied to the state's name. The newer file
+  gets page images named `<stem>.<id>_<n>`, so cached images of the earlier
+  file never show for it. Run demotion, ingestion and `POST /api/revalidate`
+  in one go: until the cache is cleared, rendered pages still show the
+  earlier state as current.
+- The state date is the day the file was published or, if unknown, its
+  earliest capture. Name, sidecar and ingestion follow
+  [Data directory](#data-directory).
 
 ## News and pages
 

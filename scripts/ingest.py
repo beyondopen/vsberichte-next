@@ -6,6 +6,7 @@ Two modes:
   Legacy/direct mode:   python ingest.py '*'
 """
 import argparse
+import json
 import os
 import re
 import tempfile
@@ -54,7 +55,7 @@ def special_pdf_preproc(s):
 
 def process_pdf(pdf_path, conn, document_type="jahresbericht", payload_id=None,
                 jurisdiction=None, year=None, title=None, language="de",
-                slug="", revision_date=None, revision_note=None, source_url=None):
+                slug="", revision_date=None, revision_note=None, source_url=None, sources=()):
     """Process a single PDF: extract text, generate images, store in DB.
 
     Args:
@@ -69,6 +70,7 @@ def process_pdf(pdf_path, conn, document_type="jahresbericht", payload_id=None,
         slug: Short name of a publication; empty for annual reports and their variants.
         revision_date: Date of an earlier state; None for the current one.
         revision_note, source_url: Why an earlier state differs, and where the file was found.
+        sources: Evidence for the change (see filenames.check_sources).
     """
     if not jurisdiction or not year:
         raise ValueError(f"{pdf_path.name}: jurisdiction and year are required")
@@ -109,11 +111,11 @@ def process_pdf(pdf_path, conn, document_type="jahresbericht", payload_id=None,
     else:
         cur.execute(
             """INSERT INTO document (year, jurisdiction, title, file_url, num_pages, document_type, language,
-                                     slug, revision_date, revision_note, source_url)
-               VALUES (%s, %s, %s, %s, NULL, %s, %s, %s, %s, %s, %s)
+                                     slug, revision_date, revision_note, source_url, sources)
+               VALUES (%s, %s, %s, %s, NULL, %s, %s, %s, %s, %s, %s, %s)
                RETURNING id""",
             (year, jurisdiction, title, "/pdfs/" + pdf_path.name,
-             document_type, language, slug, revision_date, revision_note, source_url),
+             document_type, language, slug, revision_date, revision_note, source_url, json.dumps(list(sources))),
         )
     doc_id = cur.fetchone()[0]
     conn.commit()
@@ -135,11 +137,15 @@ def process_pdf(pdf_path, conn, document_type="jahresbericht", payload_id=None,
 
         num_pages = len(texts)
 
-        # Save page images as PNG in parallel
+        # Save page images as PNG in parallel. A replaced edition gets new image
+        # names, so caches keyed by URL never serve the pages of the one before.
         images_dir = DATA_DIR / "images"
+        image_stem = pdf_path.stem
+        if any(images_dir.glob(f"{image_stem}_[0-9]*")):
+            image_stem = f"{image_stem}.{doc_id}"
         with ThreadPoolExecutor() as executor:
             futures = [
-                executor.submit(save_page_image, page_images[i], pdf_path.stem, i, images_dir)
+                executor.submit(save_page_image, page_images[i], image_stem, i, images_dir)
                 for i in range(num_pages)
             ]
             image_paths = [f.result() for f in futures]
@@ -171,7 +177,7 @@ def process_pdf(pdf_path, conn, document_type="jahresbericht", payload_id=None,
     conn.commit()
 
     # Extract word positions
-    extract_word_positions(pdf_path, DATA_DIR / "wordpos")
+    extract_word_positions(pdf_path, DATA_DIR / "wordpos", image_stem)
 
     return num_pages
 

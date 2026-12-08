@@ -3,6 +3,7 @@
 import argparse
 import os
 import shutil
+import time
 import zipfile
 from pathlib import Path
 
@@ -16,6 +17,13 @@ PDF_DIR = DATA_DIR / "pdfs"
 ZIP_DIR = DATA_DIR / "zips"
 
 
+def _stamp(path):
+    """Size and modification time as a ZIP entry stores them (local time, even seconds)."""
+    st = path.stat()
+    t = time.localtime(st.st_mtime)
+    return st.st_size, (*t[:5], t[5] - t[5] % 2)
+
+
 def _build_pdf_zip(force):
     """Build ZIP archive of all PDFs."""
     ZIP_DIR.mkdir(parents=True, exist_ok=True)
@@ -23,17 +31,17 @@ def _build_pdf_zip(force):
     tmp = ZIP_DIR / "vsberichte.zip.tmp"
 
     pdfs = sorted(PDF_DIR.glob("*.pdf"))
-    disk_files = {p.name: p.stat().st_size for p in pdfs}
+    disk_files = {p.name: _stamp(p) for p in pdfs}
 
     existing = {}
     needs_rebuild = force or not dest.exists()
 
     if not needs_rebuild:
         with zipfile.ZipFile(str(dest), "r") as zf:
-            existing = {i.filename: i.file_size for i in zf.infolist()}
+            existing = {i.filename: (i.file_size, i.date_time) for i in zf.infolist()}
         # Check if any zip entry was deleted or changed on disk
-        for name, size in existing.items():
-            if disk_files.get(name) != size:
+        for name, stamp in existing.items():
+            if disk_files.get(name) != stamp:
                 needs_rebuild = True
                 break
 

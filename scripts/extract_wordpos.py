@@ -8,19 +8,22 @@ from pathlib import Path
 
 import pdfplumber
 
+from generate_images import image_stem
+
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/data"))
 PDF_DIR = DATA_DIR / "pdfs"
 WORDPOS_DIR = DATA_DIR / "wordpos"
 
 
-def extract_word_positions(pdf_path, wordpos_dir=None):
-    """Extract word bounding boxes from a PDF and save as compressed JSON files."""
+
+def extract_word_positions(pdf_path, wordpos_dir=None, stem=None):
+    """Extract word bounding boxes from a PDF and save as compressed JSON files named like its page images."""
     if wordpos_dir is None:
         wordpos_dir = WORDPOS_DIR
     wordpos_dir = Path(wordpos_dir)
     wordpos_dir.mkdir(parents=True, exist_ok=True)
 
-    pdf_stem = pdf_path.stem
+    pdf_stem = stem or pdf_path.stem
 
     try:
         pdf = pdfplumber.open(pdf_path)
@@ -82,13 +85,14 @@ def main():
     WORDPOS_DIR.mkdir(parents=True, exist_ok=True)
 
     for pdf_path in sorted(PDF_DIR.glob(args.pattern + ".pdf")):
+        stem = image_stem(pdf_path, PDF_DIR.parent / "images")
         if not args.force:
-            first_file = WORDPOS_DIR / f"{pdf_path.stem}_0.json.gz"
+            first_file = WORDPOS_DIR / f"{stem}_0.json.gz"
             if first_file.exists():
                 continue
 
         print(f"Extracting word positions: {pdf_path.name}")
-        extract_word_positions(pdf_path)
+        extract_word_positions(pdf_path, WORDPOS_DIR, stem)
 
     print("Done.")
 

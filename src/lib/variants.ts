@@ -60,6 +60,26 @@ export function variantLabel(variant: Variant): string {
   return type || language
 }
 
+const REVISION_DAY = /^\d{4}-\d{2}-\d{2}$/
+
+/** A valid YYYY-MM-DD day, or null. */
+export function parseRevisionDate(value: string): string | null {
+  if (!REVISION_DAY.test(value)) return null
+  const date = new Date(`${value}T00:00:00Z`)
+  return !isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : null
+}
+
+/** German date of a YYYY-MM-DD day, e.g. "30.06.2019". */
+export function formatRevisionDate(day: string): string {
+  const [y, m, d] = day.split('-')
+  return `${d}.${m}.${y}`
+}
+
+/** Path of an earlier state, e.g. "/sachsen/2018/stand/2019-06-30". */
+export function revisionPath(jurisdictionSlug: string, year: number, variant: Variant, day: string): string {
+  return `${documentPath(jurisdictionSlug, year, variant)}/stand/${day}`
+}
+
 /** Path of a document's viewer page, e.g. "/bund/2023" or "/bund/2023/kurzfassung". */
 export function documentPath(jurisdictionSlug: string, year: number, variant: Variant): string {
   const suffix = variantSlug(variant)

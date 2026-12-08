@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getDocument, getDocumentPages } from '@/lib/queries/documents'
+import { getDocument, getDocumentPages, getRevisions } from '@/lib/queries/documents'
 import { slugToJurisdiction } from '@/lib/jurisdictions'
 import type { Variant } from '@/lib/variants'
 
@@ -17,7 +17,7 @@ export async function documentJson(slug: string, yearStr: string, variant?: Vari
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }
 
-  const pages = await getDocumentPages(doc.id)
+  const [pages, revisions] = await Promise.all([getDocumentPages(doc.id), getRevisions(jurisdiction, year, variant)])
 
   return NextResponse.json({
     year: doc.year,
@@ -28,5 +28,13 @@ export async function documentJson(slug: string, yearStr: string, variant?: Vari
     file_url: `https://verfassungsschutzberichte.de${doc.file_url}`,
     num_pages: doc.num_pages,
     pages: pages.map(p => p.content),
+    revisions: revisions.map(r => ({
+      date: r.revision_date,
+      note: r.revision_note,
+      source_url: r.source_url,
+      sources: r.sources,
+      file_url: `https://verfassungsschutzberichte.de${r.file_url}`,
+      num_pages: r.num_pages,
+    })),
   })
 }

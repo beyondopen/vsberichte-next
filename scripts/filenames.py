@@ -67,4 +67,26 @@ def read_sidecar(pdf_path, meta):
     missing = [f for f, needed in (("title", meta["slug"]), ("revision_note", meta["revision_date"])) if needed and not data.get(f)]
     if missing:
         raise ValueError(f"{sidecar.name}: missing {', '.join(missing)}")
-    return {k: data.get(k) for k in ("title", "revision_note", "source_url")}
+    fields = {k: data.get(k) for k in ("title", "revision_note", "source_url")}
+    fields["sources"] = check_sources(sidecar.name, data.get("sources", []))
+    return fields
+
+
+SOURCE_KINDS = {"urteil", "beschluss", "pressemitteilung", "presse", "drucksache", "amtlich"}
+
+
+def check_sources(name, sources):
+    """Evidence entries: kind, title and url required; date (YYYY-MM-DD) and docket optional."""
+    if not isinstance(sources, list):
+        raise ValueError(f"{name}: 'sources' must be a list")
+    for i, s in enumerate(sources):
+        where = f"{name}: sources[{i}]"
+        if not isinstance(s, dict) or set(s) - {"kind", "title", "date", "docket", "url"}:
+            raise ValueError(f"{where} allows only kind, title, date, docket, url")
+        if s.get("kind") not in SOURCE_KINDS:
+            raise ValueError(f"{where}: kind must be one of {', '.join(sorted(SOURCE_KINDS))}")
+        if not s.get("title") or not str(s.get("url", "")).startswith("https://"):
+            raise ValueError(f"{where} needs a title and an https url")
+        if "date" in s and not (re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(s["date"])) and date.fromisoformat(s["date"])):
+            raise ValueError(f"{where}: date must be YYYY-MM-DD")
+    return sources

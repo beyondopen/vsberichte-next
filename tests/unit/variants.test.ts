@@ -1,5 +1,14 @@
 import { describe, it, expect } from 'vitest'
-import { documentPath, languageName, parseVariant, variantLabel, variantSlug } from '@/lib/variants'
+import {
+  documentPath,
+  formatRevisionDate,
+  languageName,
+  parseRevisionDate,
+  parseVariant,
+  revisionPath,
+  variantLabel,
+  variantSlug,
+} from '@/lib/variants'
 
 describe('variants', () => {
   const cases = [
@@ -35,5 +44,23 @@ describe('variants', () => {
     expect(variantLabel({ documentType: 'jahresbericht', language: 'en' })).toBe('Englisch')
     expect(variantLabel({ documentType: 'kurzfassung', language: 'en' })).toBe('Kurzfassung (Englisch)')
     expect(languageName('tr')).toBe('Türkisch')
+  })
+
+  it('accepts only real days as revision dates', () => {
+    expect(parseRevisionDate('2019-06-30')).toBe('2019-06-30')
+    expect(parseRevisionDate('2024-02-29')).toBe('2024-02-29')
+    for (const bad of ['2019-13-01', '2019-02-30', '2023-02-29', '2019-6-30', '30.06.2019', '']) {
+      expect(parseRevisionDate(bad)).toBeNull()
+    }
+  })
+
+  it('formats and links earlier states', () => {
+    expect(formatRevisionDate('2019-06-30')).toBe('30.06.2019')
+    expect(revisionPath('sachsen', 2018, { documentType: 'jahresbericht', language: 'de' }, '2019-06-30')).toBe(
+      '/sachsen/2018/stand/2019-06-30'
+    )
+    expect(revisionPath('bund', 2023, { documentType: 'kurzfassung', language: 'de' }, '2023-06-01')).toBe(
+      '/bund/2023/kurzfassung/stand/2023-06-01'
+    )
   })
 })

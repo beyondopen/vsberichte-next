@@ -6,6 +6,7 @@ so we only store lossless PNGs as the source format.
 """
 import argparse
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -44,6 +45,13 @@ def save_page_image(img, pdf_stem, page_index, images_dir=None):
     return png_path
 
 
+def image_stem(pdf_path, images_dir):
+    """Name prefix of the page images: a replaced edition's images carry its document id."""
+    ids = [int(m[1]) for p in Path(images_dir).glob(f"{pdf_path.stem}.*_0.*")
+           if (m := re.fullmatch(re.escape(pdf_path.stem) + r"\.(\d+)_0", p.stem))]
+    return f"{pdf_path.stem}.{max(ids)}" if ids else pdf_path.stem
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Generate PNG images from PDFs"
@@ -68,9 +76,10 @@ def main():
             pdf = pdftotext.PDF(f)
             num_pages = len(pdf)
 
+        stem = image_stem(pdf_path, IMAGES_DIR)
         pages_to_generate = []
         for i in range(num_pages):
-            png_path = IMAGES_DIR / f"{pdf_path.stem}_{i}.png"
+            png_path = IMAGES_DIR / f"{stem}_{i}.png"
             if args.force or not png_path.exists():
                 pages_to_generate.append(i)
 
@@ -82,7 +91,7 @@ def main():
 
         with ThreadPoolExecutor() as executor:
             futures = [
-                executor.submit(save_page_image, page_images[i], pdf_path.stem, i)
+                executor.submit(save_page_image, page_images[i], stem, i)
                 for i in pages_to_generate
             ]
             for f in futures:
