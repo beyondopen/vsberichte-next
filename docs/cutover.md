@@ -20,29 +20,26 @@ and `.avif`, new: `.png`). `wordpos/` is shared by file name.
 
 1. **Admin account.** Payload has no user, so `/admin/create-first-user` is
    open to anyone. Create the account before anything else.
-2. **Missing documents.** `vsb-next-db` lacks every report added after its
-   import: Bund, HB, MV, NI, RP, SN, BW, HE, SL and TH 2025.
-3. **Stray row.** `document` id 10, `/pdfs/vsbericht-rl-2023.pdf`, filed as
-   Bund 2023, with no file on disk. It is a second document for Bund 2023.
-4. **News content.** The articles in the database are short summaries, not
-   the four original posts.
-5. **Analytics.** The Matomo snippet renders only if `ANALYTICS_ENABLED=true`
+2. **Analytics.** The Matomo snippet renders only if `ANALYTICS_ENABLED=true`
    is set in the app environment; `vsb-next` does not set it.
+
+Both databases hold the same 662 main reports. The volume has 672 PDFs: the
+other ten are variants the old site never ingested, seven federal short
+versions (`vsbericht-<year>-kurzfassung.pdf`) and three English Berlin
+reports (`vsbericht-be-<year>_en.pdf`).
 
 ## Steps
 
 ### 1. Deploy the current code
 
-Fixes awaiting deploy: annual report preferred when a year has several
-documents, `/api` and the sitemap listing each year once, immediate cache
-expiry after ingestion, redirects for `/impressum` and `/blog/*`, the report
-year logic, umlauts in UI strings, `sharp` in the Payload config.
+The deploy runs the migrations at start-up: prefix search, the language
+column on `document`, and the language code in the Payload collection.
 
 Check: `tsc`, `eslint`, `vitest` and Playwright green locally; after the
-deploy, `/api` lists Bund years without duplicates and `/blog/36c3` answers
-with 308.
+deploy, `/bund/2023` renders, `/api/bund/2023` reports `"language": "de"`,
+and a search for a stem such as `antifa` finds compounds.
 
-### 2. Sync documents
+### 2. Ingest the variants
 
 Dry run: list the PDFs on the volume without a row in `vsb-next-db`:
 
@@ -51,35 +48,42 @@ ls <data volume>/pdfs > on-disk.txt
 # compare with: SELECT file_url FROM document
 ```
 
-Before the run, back up `wordpos/` for the affected files, because legacy
-ingestion rewrites them. Then, per file, in `vsb-next-worker`:
+The list must contain exactly the ten variants above. Ingestion writes page
+images and word positions under their own file names, so nothing of the
+main reports is touched. Then, in `vsb-next-worker`:
 
 ```sh
-python scripts/ingest.py 'vsbericht-bw-2025'
+python ingest.py 'vsbericht-*-kurzfassung'
+python ingest.py 'vsbericht-*_en'
 ```
 
 Legacy mode commits the `document` row before its pages. If a run fails
 halfway, delete that row before retrying, or the retry stops at
 "already added?".
 
-After the run, trigger `POST /api/revalidate` with the `x-revalidate-secret`
-header. Check: document count equals the PDF count, every new document has
-`num_pages` equal to its page rows, and a search hit from each new report.
+Rebuild the text archive, which lists the documents of the database (the PDF
+archive covers the volume and already holds the variants):
 
-Decide row 10 against the old database: if `vsb-db` has no such document,
-delete it with its pages and token counts.
+```sh
+python create_zips.py
+```
+
+After the run, trigger `POST /api/revalidate` with the `x-revalidate-secret`
+header. Check: 672 documents, ten of them variants with `num_pages` equal to
+their page rows; `/bund/2023/kurzfassung` and `/berlin/2008/en` render; the
+analysis numbers for a term match those before the run.
 
 ### 3. Yearly workflow in the new system
 
 Filename ingestion, as described in the README under "Adding new reports".
 Uploads through the Payload admin remain possible for single documents.
 
-### 4. Migrate news
+### 4. Content pages
 
-`content/news/` holds the four original posts with their images. The
-migration `import_news` replaces the summaries by slug and uploads the images
-when the deploy starts the app. Check: four articles with their original
-titles, the table in "Urteil im Anhang", both images.
+`content/pages/` holds imprint, FAQ, about and contact with the old site's
+texts; the migration `import_pages` upserts them by slug at start-up, as
+`import_news` did for the four posts. Check: `/seite/faq`, `/seite/ueber-uns`
+with its four quotes, and the former homepage anchors such as `/#faq`.
 
 ### 5. Switch the domain
 
