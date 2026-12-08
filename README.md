@@ -43,8 +43,8 @@ Each state and year has one main report: the German Jahresbericht. Short
 versions, parliamentary versions and translations are variants of it.
 
 - The viewer shows the main report at `/<state>/<year>` and a variant at
-  `/<state>/<year>/<variant>`, for example `/bund/2023/kurzfassung`,
-  `/berlin/2008/en` or `/bund/2023/kurzfassung-en`. Text export and JSON
+  `/<state>/<year>/<variant>`, for example `/bund/2025/kurzfassung`,
+  `/berlin/2008/en` or `/bund/2025/kurzfassung-en`. Text export and JSON
   API follow the same scheme; each viewer page links the other editions.
 - Search covers all documents and marks variants.
 - Analysis, trends, the map and the report grid count main reports only,

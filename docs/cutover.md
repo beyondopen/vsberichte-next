@@ -70,7 +70,7 @@ python create_zips.py
 
 After the run, trigger `POST /api/revalidate` with the `x-revalidate-secret`
 header. Check: 672 documents, ten of them variants with `num_pages` equal to
-their page rows; `/bund/2023/kurzfassung` and `/berlin/2008/en` render; the
+their page rows; `/bund/2025/kurzfassung` and `/berlin/2008/en` render; the
 analysis numbers for a term match those before the run.
 
 ### 3. Yearly workflow in the new system
