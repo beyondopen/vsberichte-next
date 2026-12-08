@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 
 interface TermTagsProps {
@@ -36,8 +35,9 @@ function termsUrl(
 /**
  * Active term pills + suggestions for /analyse (server component).
  *
- * Add/remove are plain links over the q params — they work without
- * JavaScript and as instant client navigation with it.
+ * Add/remove are plain links over the q params: a full page load works
+ * without JavaScript and also for clicks before hydration, which a
+ * client-side link can drop.
  */
 export default function TermTags({
   terms,
@@ -56,7 +56,7 @@ export default function TermTags({
               className="h-auto rounded-full bg-blue-700 text-white text-sm font-medium pl-3.5 pr-1.5 py-1.5 gap-1.5"
             >
               {term}
-              <Link
+              <a
                 href={termsUrl(basePath, terms.filter((t) => t !== term), extraParams, multiParams)}
                 aria-label={`${term} entfernen`}
                 className="inline-flex items-center justify-center w-5 h-5 rounded-full hover:bg-blue-600 transition-colors"
@@ -70,7 +70,7 @@ export default function TermTags({
                 >
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
-              </Link>
+              </a>
             </Badge>
           ))}
         </div>
@@ -87,9 +87,9 @@ export default function TermTags({
               asChild
               className="h-auto rounded-full text-sm font-normal px-3 py-1 cursor-pointer"
             >
-              <Link href={termsUrl(basePath, [...terms, suggestion], extraParams, multiParams)}>
+              <a href={termsUrl(basePath, [...terms, suggestion], extraParams, multiParams)}>
                 {suggestion}
-              </Link>
+              </a>
             </Badge>
           ))}
       </div>
