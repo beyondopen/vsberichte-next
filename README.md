@@ -113,7 +113,7 @@ The app and the worker are built from this repository (`Dockerfile`,
 | `MEDIA_DIR` | uploads directory | – |
 | `WORKER_URL` | yes | – |
 
-`ANALYTICS_ENABLED=true` as a build argument adds the Matomo snippet.
+`ANALYTICS_ENABLED=true` in the app environment adds the Matomo snippet.
 Production runs pending migrations at server start (`prodMigrations`);
 locally use `npm run migrate`.
 

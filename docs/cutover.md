@@ -27,8 +27,7 @@ and `.avif`, new: `.png`). `wordpos/` is shared by file name.
 4. **News content.** The articles in the database are short summaries, not
    the four original posts.
 5. **Analytics.** The Matomo snippet renders only if `ANALYTICS_ENABLED=true`
-   is passed as a build argument (`Dockerfile`), because pages are prerendered
-   at build time. `vsb-next` has no build options set.
+   is set in the app environment; `vsb-next` does not set it.
 
 ## Steps
 
@@ -88,8 +87,8 @@ In the infrastructure repository's app definitions:
 
 - move `verfassungsschutzberichte.de` and the `www.` redirect from `vsb` to
   `vsb-next`, keep the old app's internal hostname;
-- add the build argument `ANALYTICS_ENABLED=true` to `vsb-next` and rebuild
-  (the canonical base URL is already `https://verfassungsschutzberichte.de`);
+- set `ANALYTICS_ENABLED=true` on `vsb-next` (the canonical base URL is
+  already `https://verfassungsschutzberichte.de`);
 - drop `add_header X-Robots-Tag "noindex, nofollow"` from the `vsb-next`
   nginx snippet, or search engines delist the site;
 - point the onion service at the new app's hostname.
