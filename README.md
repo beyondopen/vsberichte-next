@@ -28,11 +28,36 @@ only the CMS collections.
 | `wordpos/` | word positions per page for search highlighting, gzipped JSON |
 | `zips/` | archives of all PDFs and all texts for download |
 
-`scripts/report_info.py` derives state and year from the file name,
-`scripts/ingest.py` the document type and the language: `kurzfassung` or
-`_parl` in the name mark a short or parliamentary version, a two-letter
-suffix such as `_en` or `-en` the language (ISO 639-1, German without
-suffix). Each state, year, type and language combination exists once; the
+`scripts/filenames.py` reads all metadata from the file name and refuses
+names it does not understand:
+
+```
+vsbericht[-<state>]-<year>[-<type>[-<slug>]][--stand-<YYYY-MM-DD>][_<language>].pdf
+```
+
+| Example | Meaning |
+|---|---|
+| `vsbericht-bw-2025.pdf` | annual report |
+| `vsbericht-2013-kurzfassung.pdf` | short version (also `parlamentarisch`) |
+| `vsbericht-be-2008_en.pdf` | translation (ISO 639-1, German without suffix) |
+| `vsbericht-2023-broschuere-reichsbuerger.pdf` | publication: `lagebild`, `broschuere`, `kompendium`, `flyer`, with a slug |
+| `vsbericht-sn-2018--stand-2019-06-30.pdf` | earlier state of a report |
+
+Publications and earlier states need a sidecar with the same name and
+`.json` holding the publish decision. Everything in `pdfs/` is served and
+archived, so a file goes there only once its sidecar says `"publish": true`;
+the ingestion refuses a missing decision and `false`, and unpublished states
+stay in a closed archive outside the data directory:
+
+```json
+{ "publish": true, "title": "…", "revision_note": "…", "source_url": "https://…" }
+```
+
+`title` is required for publications, `revision_note` for earlier states,
+`source_url` is optional. Earlier states and publications stay out of the
+lists, figures, analysis and default search.
+
+Each state, year, type, language, slug and state date exists once; the
 database rejects a second document for it, and an upload through the
 Payload admin for an existing edition ends with an error naming the
 document to remove first.
@@ -94,8 +119,9 @@ Reports appear during the year after the one they cover. For each new PDF:
    python ingest.py 'vsbericht-bw-2025'
    ```
 
-   The argument is a glob without `.pdf`. An existing document is skipped
-   with "already added?". The `document` row is written before its pages; if
+   The argument is a glob without `.pdf`. Files that fail (existing
+   document, unknown name, missing sidecar) are listed and the run exits
+   non-zero. The `document` row is written before its pages; if
    a run fails halfway, delete that row before retrying.
 4. Rebuild the download archives: `python create_zips.py`.
 5. Expire the cached counts and charts:

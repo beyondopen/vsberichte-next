@@ -82,14 +82,6 @@ def main():
     WORDPOS_DIR.mkdir(parents=True, exist_ok=True)
 
     for pdf_path in sorted(PDF_DIR.glob(args.pattern + ".pdf")):
-        # Skip English, kurzfassung, and parliamentary files
-        if (
-            pdf_path.stem.endswith("_en")
-            or pdf_path.stem.endswith("kurzfassung")
-            or pdf_path.stem.endswith("_parl")
-        ):
-            continue
-
         if not args.force:
             first_file = WORDPOS_DIR / f"{pdf_path.stem}_0.json.gz"
             if first_file.exists():

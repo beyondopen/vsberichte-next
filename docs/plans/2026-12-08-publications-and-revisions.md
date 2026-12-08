@@ -17,8 +17,8 @@ before any code changes.
 - A document is identified by jurisdiction, year, document type and language
   (unique index `document_edition_key`). Types with labels:
   `jahresbericht`, `kurzfassung`, `lagebild`, `broschuere`, `kompendium`,
-  `flyer`, `parlamentarisch`. Only `kurzfassung` and `_parl` are recognised from
-  file names during ingestion.
+  `flyer`, `parlamentarisch`. Before step 3, only `kurzfassung` and `_parl`
+  were recognised from file names.
 - Variants (short versions, translations) have their own URL,
   `/<jurisdiction>/<year>/<variant>`, and are left out of the analysis and the
   homepage figures.
@@ -89,7 +89,7 @@ states, matched by text like the inventory above.
 
 | Kind | File name |
 |---|---|
-| Publication | `vsbericht-bund-2023-broschuere-reichsbuerger.pdf` |
+| Publication | `vsbericht-2023-broschuere-reichsbuerger.pdf` (federal: no state code) |
 | Earlier state | `vsbericht-sn-2018--stand-2019-06-30.pdf` |
 
 The ingestion reads type, slug and revision date from the name. Unknown parts

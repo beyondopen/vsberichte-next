@@ -24,7 +24,7 @@ import psycopg2
 
 from generate_images import convert_pdf_to_images, save_page_image
 from extract_wordpos import extract_word_positions
-from report_info import report_info
+from filenames import parse_filename, read_sidecar
 
 DATABASE_URL = os.environ.get(
     "DATABASE_URL", "postgresql://postgres:password@localhost:5433/postgres"
@@ -52,28 +52,9 @@ def special_pdf_preproc(s):
     return s
 
 
-def classify_language(filename):
-    """ISO 639-1 language from a "_xx" or "-xx" filename suffix (vsbericht-be-2008_en.pdf); German otherwise."""
-    match = re.search(r"[_-]([a-z]{2})$", Path(filename).stem.lower())
-    return match.group(1) if match else "de"
-
-
-def classify_document_type(filename):
-    """Determine document_type from filename patterns."""
-    stem = Path(filename).stem.lower()
-    if "kurzfassung" in stem:
-        return "kurzfassung"
-    if "_parl" in stem or stem.endswith("-parl"):
-        return "parlamentarisch"
-    if "lagebild" in stem:
-        return "lagebild"
-    if "broschuere" in stem:
-        return "broschuere"
-    return "jahresbericht"
-
-
 def process_pdf(pdf_path, conn, document_type="jahresbericht", payload_id=None,
-                jurisdiction=None, year=None, title=None, language="de"):
+                jurisdiction=None, year=None, title=None, language="de",
+                slug="", revision_date=None, revision_note=None, source_url=None):
     """Process a single PDF: extract text, generate images, store in DB.
 
     Args:
@@ -85,29 +66,12 @@ def process_pdf(pdf_path, conn, document_type="jahresbericht", payload_id=None,
         year: Explicit year (CMS mode). If None, parsed from filename.
         title: Explicit title (CMS mode). If None, auto-generated.
         language: ISO 639-1 code of the report's language.
+        slug: Short name of a publication; empty for annual reports and their variants.
+        revision_date: Date of an earlier state; None for the current one.
+        revision_note, source_url: Why an earlier state differs, and where the file was found.
     """
-    # Parse jurisdiction from filename if not provided
-    if jurisdiction is None:
-        jurisdiction = "Bund"
-        for [a, b] in report_info["abr"]:
-            if a.lower() == str(pdf_path.name.split("-")[1]):
-                jurisdiction = b
-
-    # Parse year from filename if not provided
-    if year is None:
-        parts = re.split(r"[-_]", pdf_path.stem)
-        for part in reversed(parts):
-            try:
-                val = int(part)
-                if 1900 <= val <= 2100:
-                    year = val
-                    break
-            except ValueError:
-                continue
-        if year is None:
-            print(f"Skipping {pdf_path.name}: cannot parse year from filename")
-            return None
-
+    if not jurisdiction or not year:
+        raise ValueError(f"{pdf_path.name}: jurisdiction and year are required")
     if title is None:
         title = f"Verfassungsschutzbericht {year}"
 
@@ -144,11 +108,12 @@ def process_pdf(pdf_path, conn, document_type="jahresbericht", payload_id=None,
         )
     else:
         cur.execute(
-            """INSERT INTO document (year, jurisdiction, title, file_url, num_pages, document_type, language)
-               VALUES (%s, %s, %s, %s, NULL, %s, %s)
+            """INSERT INTO document (year, jurisdiction, title, file_url, num_pages, document_type, language,
+                                     slug, revision_date, revision_note, source_url)
+               VALUES (%s, %s, %s, %s, NULL, %s, %s, %s, %s, %s, %s)
                RETURNING id""",
             (year, jurisdiction, title, "/pdfs/" + pdf_path.name,
-             document_type, language),
+             document_type, language, slug, revision_date, revision_note, source_url),
         )
     doc_id = cur.fetchone()[0]
     conn.commit()
@@ -309,6 +274,9 @@ def process_pending_from_payload(payload_url, api_key, conn):
                     pdf_dest, conn,
                     document_type=document_type,
                     payload_id=doc_id,
+                    jurisdiction=doc["jurisdiction"],
+                    year=doc["year"],
+                    title=doc.get("title"),
                     language=doc["language"],
                 )
 
@@ -339,16 +307,24 @@ def process_pending_from_payload(payload_url, api_key, conn):
 # ---------------------------------------------------------------------------
 
 def process_legacy(pattern, conn):
-    """Process PDFs matching a glob pattern using filename-based metadata."""
-    for pdf_path in sorted(PDF_DIR.glob(pattern + ".pdf")):
+    """Process PDFs matching a glob pattern using filename-based metadata; returns the failed file names."""
+    failed = []
+    paths = sorted(PDF_DIR.glob(pattern + ".pdf"))
+    if not paths:
+        print(f"No PDFs match '{pattern}'")
+        failed.append(pattern)
+    for pdf_path in paths:
         try:
-            document_type = classify_document_type(pdf_path.name)
-            process_pdf(pdf_path, conn, document_type=document_type,
-                        language=classify_language(pdf_path.name))
+            meta = parse_filename(pdf_path.name)
+            sidecar = read_sidecar(pdf_path, meta)
+            if sidecar is None:
+                raise ValueError("publish is false, but pdfs/ is served and archived: move the file out")
+            process_pdf(pdf_path, conn, **meta, **sidecar)
         except Exception as e:
-            print(f"{pdf_path.name}  error, already added?")
-            print(e)
+            print(f"{pdf_path.name}  error: {e}")
             conn.rollback()
+            failed.append(pdf_path.name)
+    return failed
 
 
 # ---------------------------------------------------------------------------
@@ -388,7 +364,10 @@ def main():
     if args.pattern:
         # Legacy mode: process PDFs by glob pattern
         print(f"Legacy mode: processing PDFs matching '{args.pattern}'")
-        process_legacy(args.pattern, conn)
+        failed = process_legacy(args.pattern, conn)
+        if failed:
+            conn.close()
+            raise SystemExit(f"Failed: {', '.join(failed)}")
     elif args.process_pending:
         # CMS mode: process pending documents from Payload
         if not args.payload_api_key:

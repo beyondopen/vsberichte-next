@@ -58,8 +58,8 @@ python ingest.py 'vsbericht-*_en'
 ```
 
 Legacy mode commits the `document` row before its pages. If a run fails
-halfway, delete that row before retrying, or the retry stops at
-"already added?".
+halfway, delete that row before retrying, or the retry fails on the
+existing document.
 
 Rebuild the text archive, which lists the documents of the database (the PDF
 archive covers the volume and already holds the variants):
