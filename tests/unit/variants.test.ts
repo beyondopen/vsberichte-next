@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import {
+  documentKey,
   documentPath,
+  isPublicationType,
+  parseDocumentKey,
+  parsePublicationSlug,
   formatRevisionDate,
   languageName,
   parseRevisionDate,
@@ -62,5 +66,38 @@ describe('variants', () => {
     expect(revisionPath('bund', 2023, { documentType: 'kurzfassung', language: 'de' }, '2023-06-01')).toBe(
       '/bund/2023/kurzfassung/stand/2023-06-01'
     )
+  })
+})
+
+describe('publications', () => {
+  const brochure = { documentType: 'broschuere', language: 'de', slug: 'reichsbuerger' }
+
+  it('knows which types are publications', () => {
+    expect(['lagebild', 'broschuere', 'kompendium', 'flyer'].every(isPublicationType)).toBe(true)
+    expect(['jahresbericht', 'kurzfassung', 'parlamentarisch'].some(isPublicationType)).toBe(false)
+  })
+
+  it('accepts only lowercase slugs and reserves "stand"', () => {
+    expect(parsePublicationSlug('reichsbuerger-und-selbstverwalter')).toBe('reichsbuerger-und-selbstverwalter')
+    for (const bad of ['stand', 'Reichsbuerger', 'a--b', '-a', 'a-', '', 'ä']) {
+      expect(parsePublicationSlug(bad)).toBeNull()
+    }
+  })
+
+  it('builds paths and export keys with the slug', () => {
+    expect(documentPath('bund', 2023, brochure)).toBe('/bund/2023/broschuere/reichsbuerger')
+    expect(revisionPath('bund', 2023, brochure, '2023-06-01')).toBe('/bund/2023/broschuere/reichsbuerger/stand/2023-06-01')
+    expect(documentKey('bund', 2023, brochure)).toBe('bund-2023-broschuere--reichsbuerger')
+    expect(documentKey('bund', 2023, { documentType: 'kurzfassung', language: 'de' })).toBe('bund-2023-kurzfassung')
+    expect(documentKey('bund', 2023, { documentType: 'jahresbericht', language: 'de' })).toBe('bund-2023')
+  })
+
+  it('round-trips export keys and refuses mismatched ones', () => {
+    expect(parseDocumentKey('bund-2023-broschuere--reichsbuerger')).toEqual({ jurisdictionSlug: 'bund', year: 2023, variant: brochure })
+    expect(parseDocumentKey('baden-wuerttemberg-2023')).toEqual({ jurisdictionSlug: 'baden-wuerttemberg', year: 2023, variant: undefined })
+    expect(parseDocumentKey('berlin-2008-en')).toEqual({ jurisdictionSlug: 'berlin', year: 2008, variant: { documentType: 'jahresbericht', language: 'en' } })
+    for (const bad of ['bund-2023-broschuere', 'bund-2023-kurzfassung--x', 'bund-2023--x', 'bund', 'bund-2023-broschuere--stand']) {
+      expect(parseDocumentKey(bad), bad).toBeNull()
+    }
   })
 })

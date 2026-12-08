@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { parseVariant } from '@/lib/variants'
+import { variantFromParams } from '@/lib/revision-page'
 import { documentJson } from '@/lib/document-json'
 
 interface Params {
@@ -13,7 +13,7 @@ export async function GET(
   { params }: { params: Promise<Params> }
 ) {
   const { jurisdiction, year, variant: variantStr } = await params
-  const variant = parseVariant(variantStr)
+  const variant = variantFromParams({ variant: variantStr })
   if (!variant) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }

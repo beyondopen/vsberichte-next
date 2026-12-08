@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDocument, getDocumentPages } from '@/lib/queries/documents'
 import { slugToJurisdiction } from '@/lib/jurisdictions'
-import { parseVariant } from '@/lib/variants'
+import { parseDocumentKey } from '@/lib/variants'
 
 export async function GET(
   request: NextRequest,
@@ -9,15 +9,14 @@ export async function GET(
 ) {
   const { slug } = await params
 
-  // "bund-2023" for the main report, "bund-2023-kurzfassung" for a variant
-  const match = slug.match(/^(.+?)-(\d{4})(?:-(.+))?$/)
-  const variant = match?.[3] ? parseVariant(match[3]) : undefined
-  if (!match || variant === null) {
+  // "bund-2023", "bund-2023-kurzfassung" or "bund-2023-broschuere--reichsbuerger"
+  const key = parseDocumentKey(slug)
+  if (!key) {
     return new NextResponse(null, { status: 404 })
   }
 
-  const jurisdiction = slugToJurisdiction(match[1])
-  const year = parseInt(match[2])
+  const jurisdiction = slugToJurisdiction(key.jurisdictionSlug)
+  const { year, variant } = key
 
   try {
     const doc = await getDocument(jurisdiction, year, variant)

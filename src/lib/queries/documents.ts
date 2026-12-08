@@ -14,6 +14,8 @@ export interface Document {
   document_type: string
   /** ISO 639-1 code, e.g. "de". */
   language: string
+  /** Short name of a publication; '' for annual reports and their variants. */
+  slug: string
   /** Day of an earlier state (YYYY-MM-DD); null for the current one. */
   revision_date: string | null
   revision_note: string | null
@@ -102,14 +104,14 @@ export interface YearBounds {
 }
 
 /**
- * Earliest and latest report year in the corpus — the bounds for the
- * year-range filters. Falls back to 1950/current year while the DB is
- * empty (e.g. a fresh dev setup).
+ * Earliest and latest year of the current reports (or, with `allDocuments`, of every
+ * document) — the bounds for the year-range filters. Falls back to 1950/current year
+ * while the DB is empty (e.g. a fresh dev setup).
  */
 export const getYearBounds = unstable_cache(
-  async (): Promise<YearBounds> => {
+  async (allDocuments: boolean = false): Promise<YearBounds> => {
     const result = await pool.query<{ min_year: number | null; max_year: number | null }>(
-      `SELECT MIN(d.year) AS min_year, MAX(d.year) AS max_year FROM document d WHERE ${CURRENT_REPORT_SQL}`
+      `SELECT MIN(d.year) AS min_year, MAX(d.year) AS max_year FROM document d WHERE ${allDocuments ? 'TRUE' : CURRENT_REPORT_SQL}`
     )
     const { min_year, max_year } = result.rows[0]
     // Report years can't lie in the future — guards against bad ingests
@@ -167,6 +169,44 @@ export async function getFilteredDocuments(filters: DocumentFilter = {}): Promis
   return rows
 }
 
+export interface PublicationFilter {
+  jurisdictions?: string[]
+  documentType?: string
+  language?: string
+  minYear?: number
+  maxYear?: number
+}
+
+/** Current publications (brochures, situation reports …), newest first. */
+export async function getPublications(filter: PublicationFilter = {}): Promise<Document[]> {
+  const { rows } = await pool.query<Document>(
+    `SELECT d.id, d.year, d.title, d.jurisdiction, d.file_url, d.num_pages, d.document_type, d.language, d.slug,
+            NULL AS revision_date, d.revision_note, d.source_url, d.sources
+     FROM document d
+     WHERE d.slug <> '' AND d.revision_date IS NULL
+       AND (cardinality($1::text[]) = 0 OR d.jurisdiction = ANY($1)) AND ($2::text IS NULL OR d.document_type = $2)
+       AND ($3::text IS NULL OR d.language = $3) AND ($4::int IS NULL OR d.year >= $4) AND ($5::int IS NULL OR d.year <= $5)
+     ORDER BY d.year DESC, d.jurisdiction, d.title, d.id`,
+    [filter.jurisdictions ?? [], filter.documentType ?? null, filter.language ?? null, filter.minYear ?? null, filter.maxYear ?? null]
+  )
+  return rows
+}
+
+/** Authorities and types that have at least one current publication, for the filters. */
+export async function getPublicationFacets(): Promise<{ jurisdictions: string[]; documentTypes: string[]; languages: string[] }> {
+  const { rows } = await pool.query<{ jurisdictions: string[] | null; document_types: string[] | null; languages: string[] | null }>(
+    `SELECT array_agg(DISTINCT d.jurisdiction ORDER BY d.jurisdiction) AS jurisdictions,
+            array_agg(DISTINCT d.document_type ORDER BY d.document_type) AS document_types,
+            array_agg(DISTINCT d.language ORDER BY d.language) AS languages
+     FROM document d WHERE d.slug <> '' AND d.revision_date IS NULL`
+  )
+  return {
+    jurisdictions: rows[0].jurisdictions ?? [],
+    documentTypes: rows[0].document_types ?? [],
+    languages: rows[0].languages ?? [],
+  }
+}
+
 const MAIN_VARIANT: Variant = { documentType: MAIN_DOCUMENT_TYPE, language: PRIMARY_LANGUAGE }
 
 /**
@@ -180,14 +220,14 @@ export async function getDocument(
   revisionDate: string | null = null
 ): Promise<Document | null> {
   const result = await pool.query<Document>(
-    `SELECT id, year, title, jurisdiction, file_url, num_pages, document_type, language,
+    `SELECT id, year, title, jurisdiction, file_url, num_pages, document_type, language, slug,
             to_char(revision_date, 'YYYY-MM-DD') AS revision_date, revision_note, source_url, sources
      FROM document
      WHERE jurisdiction = $1 AND year = $2 AND document_type = $3 AND language = $4
-       AND slug = '' AND revision_date IS NOT DISTINCT FROM $5::date
+       AND slug = $6 AND revision_date IS NOT DISTINCT FROM $5::date
      ORDER BY id
      LIMIT 1`,
-    [jurisdiction, year, variant.documentType, variant.language, revisionDate]
+    [jurisdiction, year, variant.documentType, variant.language, revisionDate, variant.slug ?? '']
   )
   return result.rows[0] ?? null
 }
@@ -198,9 +238,9 @@ export async function getRevisions(jurisdiction: string, year: number, variant: 
     `SELECT id, to_char(revision_date, 'YYYY-MM-DD') AS revision_date, revision_note, source_url, sources, file_url, num_pages
      FROM document
      WHERE jurisdiction = $1 AND year = $2 AND document_type = $3 AND language = $4
-       AND slug = '' AND revision_date IS NOT NULL
+       AND slug = $5 AND revision_date IS NOT NULL
      ORDER BY revision_date DESC`,
-    [jurisdiction, year, variant.documentType, variant.language]
+    [jurisdiction, year, variant.documentType, variant.language, variant.slug ?? '']
   )
   return result.rows
 }
@@ -208,7 +248,7 @@ export async function getRevisions(jurisdiction: string, year: number, variant: 
 /** All documents of one jurisdiction and year: the main report and its variants, main report first. */
 export async function getEditions(jurisdiction: string, year: number): Promise<Document[]> {
   const result = await pool.query<Document>(
-    `SELECT d.id, d.year, d.title, d.jurisdiction, d.file_url, d.num_pages, d.document_type, d.language,
+    `SELECT d.id, d.year, d.title, d.jurisdiction, d.file_url, d.num_pages, d.document_type, d.language, d.slug,
             d.revision_date, d.revision_note, d.source_url, d.sources
      FROM document d
      WHERE d.jurisdiction = $1 AND d.year = $2 AND ${CURRENT_REPORT_SQL}

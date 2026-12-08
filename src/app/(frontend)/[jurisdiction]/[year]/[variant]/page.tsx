@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getDocument } from '@/lib/queries/documents'
-import { slugToJurisdiction } from '@/lib/jurisdictions'
-import { parseVariant, variantLabel } from '@/lib/variants'
+import { loadDocument } from '@/lib/revision-page'
+import { variantLabel } from '@/lib/variants'
 import ReportView from '@/components/ReportView'
 
 export const revalidate = 86400
@@ -14,11 +13,7 @@ interface Params {
 }
 
 async function load(params: Promise<Params>) {
-  const { jurisdiction: slug, year: yearStr, variant: variantStr } = await params
-  const year = parseInt(yearStr, 10)
-  const variant = parseVariant(variantStr)
-  if (isNaN(year) || !variant) return null
-  return getDocument(slugToJurisdiction(slug), year, variant)
+  return loadDocument(await params)
 }
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {

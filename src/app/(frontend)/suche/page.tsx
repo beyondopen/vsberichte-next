@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { searchDocumentPages, extractSearchTokens } from '@/lib/queries/search'
-import { documentPath, variantLabel } from '@/lib/variants'
+import { documentPath, formatRevisionDate, languageName, revisionPath, variantLabel } from '@/lib/variants'
+import { documentTypeLabels } from '@/lib/report-info'
 import { getHighlightBoxes } from '@/lib/wordpos'
 import {
   jurisdictions,
@@ -15,6 +16,7 @@ import { FilterSubmit } from '@/components/filters/FilterBar'
 import SearchInput from '@/components/filters/SearchInput'
 import MultiSelectFilter from '@/components/filters/MultiSelectFilter'
 import YearRangeFilter from '@/components/filters/YearRangeFilter'
+import CheckboxFilter from '@/components/filters/CheckboxFilter'
 import { getYearBounds } from '@/lib/queries/documents'
 
 export const dynamic = 'force-dynamic'
@@ -31,6 +33,8 @@ interface SearchPageProps {
     jurisdiction?: string | string[]
     min_year?: string
     max_year?: string
+    publikationen?: string
+    fruehere?: string
     seite?: string
   }>
 }
@@ -41,6 +45,8 @@ export default async function SuchePage({ searchParams }: SearchPageProps) {
   const selectedJurisdictions = normalizeJurisdictions(params.jurisdiction)
   const minYearStr = params.min_year || ''
   const maxYearStr = params.max_year || ''
+  const includePublications = params.publikationen === '1'
+  const includeEarlierStates = params.fruehere === '1'
   const page = parseInt(params.seite || '1', 10) || 1
   const perPage = 20
 
@@ -57,6 +63,8 @@ export default async function SuchePage({ searchParams }: SearchPageProps) {
       jurisdictions: selectedJurisdictions,
       minYear: isNaN(minYear as number) ? null : minYear,
       maxYear: isNaN(maxYear as number) ? null : maxYear,
+      includePublications,
+      includeEarlierStates,
       page,
       perPage,
     })
@@ -77,9 +85,11 @@ export default async function SuchePage({ searchParams }: SearchPageProps) {
   for (const j of selectedJurisdictions) paginationParams.append('jurisdiction', j)
   if (minYearStr) paginationParams.set('min_year', minYearStr)
   if (maxYearStr) paginationParams.set('max_year', maxYearStr)
+  if (includePublications) paginationParams.set('publikationen', '1')
+  if (includeEarlierStates) paginationParams.set('fruehere', '1')
   const baseUrl = `/suche?${paginationParams.toString()}`
 
-  const yearBounds = await getYearBounds()
+  const yearBounds = await getYearBounds(includePublications || includeEarlierStates)
 
   return (
     <>
@@ -125,6 +135,18 @@ export default async function SuchePage({ searchParams }: SearchPageProps) {
                 defaultMin={minYearStr}
                 defaultMax={maxYearStr}
               />
+              <CheckboxFilter
+                id="filter-publications"
+                name="publikationen"
+                label="Publikationen einbeziehen"
+                defaultChecked={includePublications}
+              />
+              <CheckboxFilter
+                id="filter-earlier-states"
+                name="fruehere"
+                label="Frühere Fassungen einbeziehen"
+                defaultChecked={includeEarlierStates}
+              />
             </div>
           </FilterPanel>
         </div>
@@ -154,9 +176,18 @@ export default async function SuchePage({ searchParams }: SearchPageProps) {
           <section className="pb-16">
             <div className="max-w-6xl mx-auto px-6 space-y-6">
               {results.results.map((result) => {
-                const variant = { documentType: result.document_type, language: result.language }
-                const edition = variantLabel(variant)
-                const path = documentPath(jurisdictionToSlug(result.jurisdiction), result.year, variant)
+                const variant = { documentType: result.document_type, language: result.language, slug: result.slug }
+                const publication = result.slug !== ''
+                const edition = publication
+                  ? [documentTypeLabels[result.document_type] ?? result.document_type, result.language === 'de' ? '' : languageName(result.language)].filter(Boolean).join(' · ')
+                  : variantLabel(variant)
+                const jurSlug = jurisdictionToSlug(result.jurisdiction)
+                const path = result.revision_date
+                  ? revisionPath(jurSlug, result.year, variant, result.revision_date)
+                  : documentPath(jurSlug, result.year, variant)
+                const heading = publication
+                  ? result.title
+                  : `Verfassungsschutzbericht ${result.jurisdiction} ${result.year}${edition ? ` – ${edition}` : ''}`
                 return (
                   <article
                     key={result.id}
@@ -178,12 +209,17 @@ export default async function SuchePage({ searchParams }: SearchPageProps) {
                           <span className="text-sm text-gray-500 dark:text-gray-400">
                             {result.year}
                           </span>
-                          <span className="text-sm text-gray-400 dark:text-gray-500">
+                          <span className="text-sm text-gray-500 dark:text-gray-400">
                             &middot; Seite {result.page_number}
                           </span>
                           {edition && (
                             <span className="inline-block px-2.5 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-xs font-medium rounded-full">
                               {edition}
+                            </span>
+                          )}
+                          {result.revision_date && (
+                            <span className="inline-block px-2.5 py-0.5 bg-rose-700 text-white text-xs font-semibold rounded-full">
+                              Veraltete Fassung vom {formatRevisionDate(result.revision_date)}
                             </span>
                           )}
                         </div>
@@ -192,8 +228,7 @@ export default async function SuchePage({ searchParams }: SearchPageProps) {
                             href={`${path}#${result.page_number}`}
                             className="text-gray-900 dark:text-gray-100 hover:text-blue-700 dark:hover:text-blue-400 transition-colors"
                           >
-                            Verfassungsschutzbericht {result.jurisdiction} {result.year}
-                            {edition && ` – ${edition}`}
+                            {heading}
                           </Link>
                         </h2>
                         <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
@@ -206,7 +241,7 @@ export default async function SuchePage({ searchParams }: SearchPageProps) {
                                   snippet
                                     .replace(
                                       /<b>/g,
-                                      '<mark class="bg-yellow-100 dark:bg-yellow-900/50 px-0.5 rounded">'
+                                      '<mark class="bg-yellow-100 text-gray-900 dark:bg-yellow-900/50 dark:text-yellow-100 px-0.5 rounded">'
                                     )
                                     .replace(/<\/b>/g, '</mark>') +
                                   '&hellip;',

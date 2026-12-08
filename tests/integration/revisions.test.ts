@@ -7,6 +7,8 @@ import {
   getFilteredDocuments,
   getIndex,
   getMainReportPageCount,
+  getPublicationFacets,
+  getPublications,
   getRevisions,
 } from '@/lib/queries/documents'
 import { getMentions } from '@/lib/queries/mentions'
@@ -85,6 +87,31 @@ describe('publications and earlier states (integration)', () => {
     const revisions = await getRevisions('Bund', 2023)
     expect(revisions.map((r) => [r.file_url, r.revision_date])).toEqual([[files[0], '2023-06-01']])
     expect(await getRevisions('Bund', 2023, { documentType: 'kurzfassung', language: 'de' })).toEqual([])
+  })
+
+  it('resolves and lists publications by slug, apart from the reports', async () => {
+    const brochure = { documentType: 'broschuere', language: 'de', slug: 'probe' }
+    expect((await getDocument('Bund', 2023, brochure))?.file_url).toBe(files[1])
+    expect(await getDocument('Bund', 2023, { ...brochure, slug: 'andere' })).toBeNull()
+    expect(await getDocument('Bund', 2023, { documentType: 'broschuere', language: 'de' })).toBeNull()
+    expect((await getPublications()).map((p) => p.file_url)).toEqual([files[1]])
+    expect(await getPublications({ documentType: 'flyer' })).toEqual([])
+    expect(await getPublications({ jurisdictions: ['Berlin'] })).toEqual([])
+    expect((await getPublications({ jurisdictions: ['Berlin', 'Bund'] })).length).toBe(1)
+    expect(await getPublications({ minYear: 2024 })).toEqual([])
+    expect(await getPublications({ maxYear: 2022 })).toEqual([])
+    expect(await getPublications({ language: 'en' })).toEqual([])
+    expect((await getPublications({ minYear: 2023, maxYear: 2023, language: 'de' })).length).toBe(1)
+    expect(await getPublicationFacets()).toEqual({ jurisdictions: ['Bund'], documentTypes: ['broschuere'], languages: ['de'] })
+  })
+
+  it('finds publications and earlier states only when asked to', async () => {
+    const publications = await searchDocumentPages(PROBE, { includePublications: true })
+    expect(publications.results.map((r) => [r.slug, r.revision_date])).toEqual([['probe', null]])
+    const earlier = await searchDocumentPages(PROBE, { includeEarlierStates: true })
+    expect(earlier.results.map((r) => [r.slug, r.revision_date])).toEqual([['', '2023-06-01']])
+    const both = await searchDocumentPages(PROBE, { includePublications: true, includeEarlierStates: true })
+    expect(both.total).toBe(2)
   })
 
   it('allows one current state and one earlier state per date', async () => {

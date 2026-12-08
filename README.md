@@ -60,7 +60,10 @@ stay in a closed archive outside the data directory:
 change: `kind` is one of `urteil`, `beschluss`, `pressemitteilung`, `presse`,
 `drucksache`, `amtlich`; `title` and an https `url` are required, `date` and
 `docket` optional. Earlier states and publications stay out of the
-lists, figures, analysis and default search.
+report lists, figures and analysis. Publications are listed on
+`/publikationen` and live at `/<authority>/<year>/<type>/<slug>`; the search
+includes them, and earlier states, only when the visitor ticks the box.
+The slug `stand` is reserved for the earlier-state route.
 
 Each state, year, type, language, slug and state date exists once; the
 database rejects a second document for it, and an upload through the

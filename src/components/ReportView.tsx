@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { getDocument, getDocumentPages, getWordCount, getRelatedYears, getEditions, getRevisions, type Document, type Source } from '@/lib/queries/documents'
 import { jurisdictionToSlug } from '@/lib/jurisdictions'
-import { documentPath, formatRevisionDate, revisionPath, variantLabel, variantSlug } from '@/lib/variants'
+import { documentTypeLabels } from '@/lib/report-info'
+import { documentKey, documentPath, formatRevisionDate, languageName, revisionPath, variantLabel, variantSlug } from '@/lib/variants'
 import { PageImage } from '@/components/PageImage'
 
 const SOURCE_KIND_LABELS: Record<Source['kind'], string> = {
@@ -18,12 +19,13 @@ const linkClass = 'text-blue-700 dark:text-blue-400 underline underline-offset-2
 /** Viewer of one document: header, edition switcher, version history, page images, other years. */
 export default async function ReportView({ doc }: { doc: Document }) {
   const { jurisdiction, year } = doc
-  const variant = { documentType: doc.document_type, language: doc.language }
+  const publication = doc.slug !== ''
+  const variant = { documentType: doc.document_type, language: doc.language, slug: doc.slug }
   const [pages, wordCount, relatedYears, editions, revisions, current] = await Promise.all([
     getDocumentPages(doc.id),
     getWordCount(doc.id),
-    getRelatedYears(jurisdiction, year),
-    getEditions(jurisdiction, year),
+    publication ? [] : getRelatedYears(jurisdiction, year),
+    publication ? [] : getEditions(jurisdiction, year),
     getRevisions(jurisdiction, year, variant),
     doc.revision_date ? getDocument(jurisdiction, year, variant) : doc,
   ])
@@ -31,9 +33,12 @@ export default async function ReportView({ doc }: { doc: Document }) {
   const jurSlug = jurisdictionToSlug(jurisdiction)
   const currentPath = documentPath(jurSlug, year, variant)
   const outdated = doc.revision_date
-  const exportKey = [jurSlug, year, variantSlug(variant)].filter(Boolean).join('-')
-  const apiPath = ['/api', jurSlug, year, variantSlug(variant)].filter(Boolean).join('/')
-  const edition = variantLabel(variant)
+  const exportKey = documentKey(jurSlug, year, variant)
+  const apiPath = ['/api', jurSlug, year, variantSlug(variant), doc.slug].filter(Boolean).join('/')
+  const edition = publication
+    ? [documentTypeLabels[doc.document_type] ?? doc.document_type, year, doc.language === 'de' ? '' : languageName(doc.language)].filter(Boolean).join(' · ')
+    : variantLabel(variant)
+  const noun = publication ? 'diese Publikation' : 'diesen Bericht'
 
   return (
     <div>
@@ -43,7 +48,7 @@ export default async function ReportView({ doc }: { doc: Document }) {
           {/* Breadcrumb */}
           <nav className="flex items-center gap-2 text-sm mb-8">
             <Link
-              href="/berichte"
+              href={publication ? '/publikationen' : '/berichte'}
               className="inline-flex items-center text-blue-700 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors"
             >
               <svg
@@ -55,11 +60,11 @@ export default async function ReportView({ doc }: { doc: Document }) {
               >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
-              Berichte
+              {publication ? 'Publikationen' : 'Berichte'}
             </Link>
             <span className="text-gray-400 dark:text-gray-600">/</span>
             <Link
-              href={`/${jurSlug}`}
+              href={publication ? `/publikationen?jurisdiction=${encodeURIComponent(jurisdiction)}` : `/${jurSlug}`}
               className="text-blue-700 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors"
             >
               {jurisdiction}
@@ -76,7 +81,7 @@ export default async function ReportView({ doc }: { doc: Document }) {
                 Veraltete Fassung vom {formatRevisionDate(outdated)}
               </p>
               <p className="mt-1 leading-relaxed">
-                Die Behörde hat diesen Bericht später durch eine andere Fassung ersetzt.
+                Die Behörde hat {noun} später durch eine andere Fassung ersetzt.
                 {doc.revision_note && <> Unterschied: {doc.revision_note}</>}
                 {!current && <> Die aktuelle Fassung liegt im Archiv noch nicht vor.</>}
               </p>
@@ -164,7 +169,7 @@ export default async function ReportView({ doc }: { doc: Document }) {
           {revisions.length > 0 && (
             <section aria-labelledby="versions-heading" className="mb-8 max-w-3xl">
               <h2 id="versions-heading" className="text-sm font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">
-                Versionen dieses Berichts
+                {publication ? 'Versionen dieser Publikation' : 'Versionen dieses Berichts'}
               </h2>
               <ol className="divide-y divide-gray-200 dark:divide-gray-700 border-y border-gray-200 dark:border-gray-700">
                 {current && (

@@ -38,6 +38,8 @@ def parse_filename(filename):
         raise ValueError(f"{filename}: unknown document type '{document_type}'")
     if document_type in PUBLICATION_TYPES and not slug:
         raise ValueError(f"{filename}: a {document_type} needs a slug, e.g. -{document_type}-reichsbuerger")
+    if slug == "stand":
+        raise ValueError(f"{filename}: the slug 'stand' is reserved for earlier states")
     if document_type not in PUBLICATION_TYPES and slug:
         raise ValueError(f"{filename}: only publications carry a slug, '{document_type}' does not")
     revision = date.fromisoformat(m["revision"]) if m["revision"] else None

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { getIndex, getFilteredDocuments, getYearBounds, getLanguages } from '@/lib/queries/documents'
-import { PRIMARY_LANGUAGE, documentPath, languageName } from '@/lib/variants'
+import { PRIMARY_LANGUAGE, documentPath, isPublicationType, languageName } from '@/lib/variants'
 import { reportInfo, documentTypeLabels, latestReportYear } from '@/lib/report-info'
 import {
   jurisdictions,
@@ -52,6 +53,14 @@ interface BerichtePageProps {
 
 export default async function BerichtePage({ searchParams }: BerichtePageProps) {
   const params = await searchParams
+  if (params.type && isPublicationType(params.type)) {
+    const target = new URLSearchParams({ type: params.type })
+    for (const j of normalizeJurisdictions(params.jurisdiction)) target.append('jurisdiction', j)
+    for (const key of ['language', 'min_year', 'max_year'] as const) {
+      if (params[key]) target.set(key, params[key])
+    }
+    redirect(`/publikationen?${target}`)
+  }
   const type = params.type || 'jahresbericht'
   const languageFilter = params.language || ''
   const selectedJurisdictions = normalizeJurisdictions(params.jurisdiction)
@@ -232,7 +241,7 @@ export default async function BerichtePage({ searchParams }: BerichtePageProps) 
                       >
                         {jur}
                       </Link>{' '}
-                      <span className="text-gray-400 dark:text-gray-500 font-normal text-lg">
+                      <span className="text-gray-500 dark:text-gray-400 font-normal text-lg">
                         (seit {jurStartYear})
                       </span>
                     </h2>
@@ -246,7 +255,7 @@ export default async function BerichtePage({ searchParams }: BerichtePageProps) 
                           return (
                             <span
                               key={year}
-                              className="border-2 border-transparent bg-gray-200 dark:bg-gray-800 text-gray-400 dark:text-gray-500 rounded px-2.5 py-1.5 text-sm font-mono"
+                              className="border-2 border-transparent bg-gray-200 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded px-2.5 py-1.5 text-sm font-mono"
                               title={`${year} -- Nicht erschienen`}
                             >
                               {year}
@@ -327,10 +336,10 @@ export default async function BerichtePage({ searchParams }: BerichtePageProps) 
                             <span className="text-sm text-gray-500 dark:text-gray-400">
                               {doc.jurisdiction}
                             </span>
-                            <span className="text-sm text-gray-400 dark:text-gray-500">
+                            <span className="text-sm text-gray-500 dark:text-gray-400">
                               &middot; {doc.year}
                             </span>
-                            <span className="text-sm text-gray-400 dark:text-gray-500">
+                            <span className="text-sm text-gray-500 dark:text-gray-400">
                               &middot; {doc.num_pages} Seiten
                             </span>
                           </div>

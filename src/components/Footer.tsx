@@ -32,6 +32,14 @@ export default function Footer() {
               </li>
               <li>
                 <Link
+                  href="/publikationen"
+                  className="hover:text-white transition-colors"
+                >
+                  Publikationen
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/suche"
                   className="hover:text-white transition-colors"
                 >

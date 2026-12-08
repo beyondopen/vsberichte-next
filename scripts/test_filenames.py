@@ -30,6 +30,7 @@ class ParseFilename(unittest.TestCase):
             "vsbericht-2023-poster-x.pdf",      # unknown type
             "vsbericht-2023-broschuere.pdf",    # publication without slug
             "vsbericht-2023-kurzfassung-x.pdf", # variant with slug
+            "vsbericht-2023-flyer-stand.pdf",   # slug taken by the earlier-state route
             "vsbericht-sn-2018--stand-2019-13-01.pdf",
             "vsbericht-bw-2025_NEU.pdf",
             "bericht-2023.pdf",

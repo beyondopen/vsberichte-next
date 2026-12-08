@@ -1,5 +1,4 @@
 import pool from '@/lib/db'
-import { CURRENT_REPORT_SQL } from '@/lib/variants'
 
 export interface SearchResult {
   id: number
@@ -11,6 +10,11 @@ export interface SearchResult {
   jurisdiction: string
   document_type: string
   language: string
+  /** Short name of a publication; '' for reports. */
+  slug: string
+  /** Day of an earlier state (YYYY-MM-DD); null for the current one. */
+  revision_date: string | null
+  title: string
   doc_file_url: string
   snippets: string[]
   highlight_boxes: { x: number; y: number; w: number; h: number }[]
@@ -21,6 +25,10 @@ export interface SearchParams {
   jurisdictions?: string[]
   minYear?: number | null
   maxYear?: number | null
+  /** Also search publications (brochures, situation reports …). */
+  includePublications?: boolean
+  /** Also search earlier, replaced states. */
+  includeEarlierStates?: boolean
   page?: number
   perPage?: number
 }
@@ -33,14 +41,15 @@ export async function searchDocumentPages(
   query: string,
   params: SearchParams = {}
 ): Promise<{ results: SearchResult[]; total: number; yearCounts: Record<number, number> }> {
-  const { jurisdictions, minYear, maxYear, page = 1, perPage = 20 } = params
+  const { jurisdictions, minYear, maxYear, includePublications, includeEarlierStates, page = 1, perPage = 20 } = params
   const offset = (page - 1) * perPage
 
   // Build WHERE conditions
   const conditions: string[] = [
     `dp.search_vector @@ parse_websearch('pg_catalog.german', $1)`,
-    CURRENT_REPORT_SQL,
   ]
+  if (!includePublications) conditions.push(`d.slug = ''`)
+  if (!includeEarlierStates) conditions.push(`d.revision_date IS NULL`)
   const queryParams: (string | number | string[])[] = [query]
   let paramIndex = 2
 
@@ -102,11 +111,15 @@ export async function searchDocumentPages(
     jurisdiction: string
     document_type: string
     language: string
+    slug: string
+    revision_date: string | null
+    title: string
     doc_file_url: string
     headline: string
   }>(
     `SELECT dp.id, dp.document_id, dp.page_number, dp.content, dp.file_url,
-            d.year, d.jurisdiction, d.document_type, d.language, d.file_url as doc_file_url,
+            d.year, d.jurisdiction, d.document_type, d.language, d.slug, d.title,
+            to_char(d.revision_date, 'YYYY-MM-DD') AS revision_date, d.file_url as doc_file_url,
             ts_headline('pg_catalog.german', dp.content,
               parse_websearch('pg_catalog.german', $1),
               'MaxFragments=10, MinWords=5, MaxWords=20, FragmentDelimiter=XXX.....XXX') as headline
@@ -128,6 +141,9 @@ export async function searchDocumentPages(
     jurisdiction: row.jurisdiction,
     document_type: row.document_type,
     language: row.language,
+    slug: row.slug,
+    revision_date: row.revision_date,
+    title: row.title,
     doc_file_url: row.doc_file_url,
     snippets: parseSnippets(row.headline),
     highlight_boxes: [],

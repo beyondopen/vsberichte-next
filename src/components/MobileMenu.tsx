@@ -5,6 +5,7 @@ import Link from "next/link";
 
 const links = [
   { href: "/berichte", label: "Berichte" },
+  { href: "/publikationen", label: "Publikationen" },
   { href: "/suche", label: "Suche" },
   { href: "/analyse", label: "Analyse" },
   { href: "/news", label: "News" },

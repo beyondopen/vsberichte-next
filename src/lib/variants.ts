@@ -19,6 +19,22 @@ export const MAIN_REPORT_SQL = `d.document_type = '${MAIN_DOCUMENT_TYPE}' AND d.
 export interface Variant {
   documentType: string
   language: string
+  /** Short name of a publication, e.g. "reichsbuerger"; absent or '' for reports and their variants. */
+  slug?: string
+}
+
+/** Document types that are publications: each carries a slug and lives outside the annual reports. */
+export const PUBLICATION_TYPES = ['lagebild', 'broschuere', 'kompendium', 'flyer']
+
+export function isPublicationType(documentType: string): boolean {
+  return PUBLICATION_TYPES.includes(documentType)
+}
+
+const PUBLICATION_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
+
+/** A valid publication slug, or null; "stand" is taken by the earlier-state route. */
+export function parsePublicationSlug(value: string): string | null {
+  return PUBLICATION_SLUG.test(value) && value !== 'stand' ? value : null
 }
 
 const LANGUAGE_CODE = /^[a-z]{2}$/
@@ -80,8 +96,27 @@ export function revisionPath(jurisdictionSlug: string, year: number, variant: Va
   return `${documentPath(jurisdictionSlug, year, variant)}/stand/${day}`
 }
 
-/** Path of a document's viewer page, e.g. "/bund/2023" or "/bund/2023/kurzfassung". */
+/** Path of a document's viewer page, e.g. "/bund/2023", "/bund/2023/kurzfassung" or "/bund/2023/broschuere/reichsbuerger". */
 export function documentPath(jurisdictionSlug: string, year: number, variant: Variant): string {
-  const suffix = variantSlug(variant)
-  return `/${jurisdictionSlug}/${year}${suffix ? `/${suffix}` : ''}`
+  const parts = [jurisdictionSlug, String(year), variantSlug(variant), variant.slug ?? '']
+  return `/${parts.filter(Boolean).join('/')}`
+}
+
+/** Key of a document in text exports, e.g. "bund-2023-kurzfassung" or "bund-2023-broschuere--reichsbuerger". */
+export function documentKey(jurisdictionSlug: string, year: number, variant: Variant): string {
+  const key = [jurisdictionSlug, year, variantSlug(variant)].filter(Boolean).join('-')
+  return variant.slug ? `${key}--${variant.slug}` : key
+}
+
+/** Inverse of documentKey; null for anything that does not name a document. */
+export function parseDocumentKey(key: string): { jurisdictionSlug: string; year: number; variant?: Variant } | null {
+  const m = key.match(/^(.+?)-(\d{4})(?:-([a-z-]+?))?(?:--([a-z0-9-]+))?$/)
+  if (!m) return null
+  const variant = m[3] ? parseVariant(m[3]) : undefined
+  if (variant === null) return null
+  const slug = m[4] === undefined ? '' : parsePublicationSlug(m[4])
+  if (slug === null) return null
+  if (slug !== '' && !(variant && isPublicationType(variant.documentType))) return null
+  if (variant && isPublicationType(variant.documentType) && slug === '') return null
+  return { jurisdictionSlug: m[1], year: parseInt(m[2], 10), variant: variant && slug ? { ...variant, slug } : variant }
 }
