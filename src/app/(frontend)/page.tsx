@@ -120,7 +120,7 @@ export default async function HomePage() {
 
       <section className="relative isolate overflow-hidden bg-gray-950 text-white">
         <div aria-hidden="true" className="absolute inset-0 -z-10">
-          <div className="absolute -inset-x-40 -top-24 -bottom-24 grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-12 gap-3 -rotate-6 origin-center opacity-45 grayscale">
+          <div className="absolute -inset-x-40 -top-24 -bottom-24 grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-12 gap-3 -rotate-6 origin-center opacity-60 grayscale">
             {covers.map((c) => (
               <Image
                 key={c.file_url}
@@ -133,8 +133,8 @@ export default async function HomePage() {
               />
             ))}
           </div>
-          <div className="absolute inset-0 bg-gray-950/85 lg:bg-transparent lg:bg-gradient-to-r lg:from-gray-950 lg:via-gray-950/90 lg:to-gray-950/35" />
-          <div className="absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-gray-950 via-gray-950/90 to-transparent" />
+          <div className="absolute inset-0 bg-gray-950/80 lg:bg-transparent lg:bg-gradient-to-r lg:from-gray-950/85 lg:via-gray-950/60 lg:to-gray-950/5" />
+          <div className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-gray-950 via-gray-950/80 to-transparent" />
         </div>
 
         <div className="max-w-6xl mx-auto px-6 pt-20 pb-12 lg:pt-32 lg:pb-16">
