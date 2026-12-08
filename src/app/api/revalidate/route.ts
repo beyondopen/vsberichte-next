@@ -16,6 +16,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  revalidateTag('corpus', 'max')
+  // expire: 0 so the next request already sees the new document
+  revalidateTag('corpus', { expire: 0 })
   return NextResponse.json({ revalidated: true })
 }
