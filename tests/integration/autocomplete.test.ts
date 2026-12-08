@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import './setup'
+import pool from '@/lib/db'
 import { getAutocompleteSuggestions } from '@/lib/queries/autocomplete'
 
 describe('autocomplete queries (integration)', () => {
@@ -10,6 +11,31 @@ describe('autocomplete queries (integration)', () => {
     for (const s of suggestions) {
       expect(s.toLowerCase().startsWith('nsu')).toBe(true)
     }
+  })
+
+  it('skips OCR fragments with digits or punctuation', async () => {
+    await pool.query(
+      `INSERT INTO token_count (token, count, document_id)
+       SELECT t, 100000, (SELECT MIN(id) FROM document) FROM unnest($1::text[]) t`,
+      [['zzqx1.', 'zzqx10', 'zzqx%', 'zzqx-gipfel']]
+    )
+    try {
+      expect(await getAutocompleteSuggestions('zzqx')).toEqual(['zzqx-gipfel'])
+    } finally {
+      await pool.query(`DELETE FROM token_count WHERE token LIKE 'zzqx%'`)
+    }
+  })
+
+  it('orders suggestions by frequency, most frequent first', async () => {
+    const suggestions = await getAutocompleteSuggestions('extrem')
+    const { rows } = await pool.query<{ token: string; max: number }>(
+      `SELECT token, SUM(count) AS max FROM token_count WHERE token = ANY($1) GROUP BY token`,
+      [suggestions]
+    )
+    const freq = new Map(rows.map(r => [r.token, Number(r.max)]))
+    const counts = suggestions.map(s => freq.get(s) ?? -1)
+    expect(counts.length).toBeGreaterThan(1)
+    expect(counts).toEqual([...counts].sort((a, b) => b - a))
   })
 
   it('returns suggestions for "verfassungsschutz"', async () => {

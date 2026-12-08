@@ -88,3 +88,16 @@ describe('search queries (integration)', () => {
     expect(results.length).toBeLessThanOrEqual(20)
   })
 })
+
+describe('prefix matching (integration)', () => {
+  it('finds compounds of a term, e.g. "Verfassung" in "Verfassungsschutz"', async () => {
+    const { total } = await searchDocumentPages('Verfassung')
+    expect(total).toBeGreaterThan(0)
+  })
+
+  it('keeps exclusions working with prefixes', async () => {
+    const all = await searchDocumentPages('Verfassung')
+    const without = await searchDocumentPages('Verfassung -Rechts')
+    expect(without.total).toBeLessThan(all.total)
+  })
+})

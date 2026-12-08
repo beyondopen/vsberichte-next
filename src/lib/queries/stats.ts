@@ -67,7 +67,7 @@ export const getTermStats = unstable_cache(
 
   // Build WHERE conditions for the search
   const conditions: string[] = [
-    `dp.search_vector @@ websearch_to_tsquery('pg_catalog.german', $1)`,
+    `dp.search_vector @@ parse_websearch('pg_catalog.german', $1)`,
     `d.year >= $2`,
   ]
   const queryParams: (string | number | string[])[] = [query, TRENDS_MIN_YEAR]

@@ -1,8 +1,11 @@
 import pool from '@/lib/db'
 
+// Lowercase words, optionally hyphenated ("anti-g8-gipfel"); digits only after a hyphen.
+const WORD_PATTERN = '^[a-zäöüß]+(-[a-zäöüß0-9]+)*$'
+
 /**
  * Get autocomplete suggestions for a search query.
- * Matches the Flask api_search_auto() behavior:
+ * Most frequent words across the corpus first; OCR fragments such as "anti10" or "an.143" are skipped:
  * - For single tokens: prefix match on token_count table
  * - For multi-token queries: prefix match on last token, filtered to documents
  *   containing all previous tokens
@@ -33,9 +36,10 @@ export async function getAutocompleteSuggestions(
   if (qList.length === 1) {
     // Single token: simple prefix match
     const result = await pool.query<{ token: string }>(
-      `SELECT DISTINCT token FROM token_count
-       WHERE token LIKE $1
-       ORDER BY token
+      `SELECT token FROM token_count
+       WHERE token LIKE $1 AND token ~ '${WORD_PATTERN}'
+       GROUP BY token
+       ORDER BY SUM(count) DESC, token
        LIMIT 100`,
       [lastToken + '%']
     )
@@ -52,10 +56,12 @@ export async function getAutocompleteSuggestions(
     const params: (string | number)[] = [...previousTokens, lastToken + '%']
 
     const result = await pool.query<{ token: string }>(
-      `SELECT DISTINCT token FROM token_count
+      `SELECT token FROM token_count
        WHERE token LIKE $${previousTokens.length + 1}
+         AND token ~ '${WORD_PATTERN}'
          AND ${conditions.join(' AND ')}
-       ORDER BY token
+       GROUP BY token
+       ORDER BY SUM(count) DESC, token
        LIMIT 100`,
       params
     )

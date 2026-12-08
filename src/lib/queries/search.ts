@@ -23,7 +23,7 @@ export interface SearchParams {
 }
 
 /**
- * Full-text search across document pages using PostgreSQL websearch_to_tsquery.
+ * Full-text search across document pages; every term also matches as a prefix (parse_websearch).
  * Returns paginated results with ts_headline snippets.
  */
 export async function searchDocumentPages(
@@ -35,7 +35,7 @@ export async function searchDocumentPages(
 
   // Build WHERE conditions
   const conditions: string[] = [
-    `dp.search_vector @@ websearch_to_tsquery('pg_catalog.german', $1)`,
+    `dp.search_vector @@ parse_websearch('pg_catalog.german', $1)`,
   ]
   const queryParams: (string | number | string[])[] = [query]
   let paramIndex = 2
@@ -102,12 +102,12 @@ export async function searchDocumentPages(
     `SELECT dp.id, dp.document_id, dp.page_number, dp.content, dp.file_url,
             d.year, d.jurisdiction, d.file_url as doc_file_url,
             ts_headline('pg_catalog.german', dp.content,
-              websearch_to_tsquery('pg_catalog.german', $1),
+              parse_websearch('pg_catalog.german', $1),
               'MaxFragments=10, MinWords=5, MaxWords=20, FragmentDelimiter=XXX.....XXX') as headline
      FROM document_page dp
      JOIN document d ON dp.document_id = d.id
      WHERE ${whereClause}
-     ORDER BY ts_rank(dp.search_vector, websearch_to_tsquery('pg_catalog.german', $1)) DESC
+     ORDER BY ts_rank_cd(dp.search_vector, parse_websearch('pg_catalog.german', $1)) DESC, dp.id
      LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
     searchParams
   )

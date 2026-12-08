@@ -43,7 +43,7 @@ export const getMentions = unstable_cache(
 
   // Build WHERE conditions
   const conditions: string[] = [
-    `dp.search_vector @@ websearch_to_tsquery('pg_catalog.german', $1)`,
+    `dp.search_vector @@ parse_websearch('pg_catalog.german', $1)`,
   ]
   const queryParams: (string | number)[] = [query]
   let paramIndex = 2
