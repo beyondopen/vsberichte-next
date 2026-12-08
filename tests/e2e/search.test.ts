@@ -75,6 +75,20 @@ test.describe('Search', () => {
     await expect(page.locator('text=Ergebnisse')).toBeVisible()
   })
 
+  test('text typed before hydration is applied once the page is interactive', async ({ page }) => {
+    let release!: () => void
+    const scriptsHeld = new Promise<void>((resolve) => (release = resolve))
+    await page.route('**/_next/static/**/*.js', async (route) => {
+      await scriptsHeld
+      await route.continue()
+    })
+    await page.goto('/suche', { waitUntil: 'domcontentloaded' })
+    await page.locator('#search-input').fill('NSU')
+    release()
+    await expect(page.locator('form[data-enhanced]')).toBeAttached()
+    await expect(page).toHaveURL(/q=NSU/)
+  })
+
   test('year slider commit updates the URL', async ({ page }) => {
     await page.goto('/suche?q=NSU')
     const maxThumb = page.getByRole('slider').last()

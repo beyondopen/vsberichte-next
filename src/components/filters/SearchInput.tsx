@@ -63,21 +63,28 @@ export default function SearchInput({
     },
   })
 
-  useEffect(() => {
-    return () => {
-      if (timer.current) clearTimeout(timer.current)
-    }
-  }, [])
-
-  function handleInput(e: React.FormEvent<HTMLInputElement>) {
-    if (autocomplete) ac.inputProps.onInput(e)
-    const input = e.currentTarget
+  function scheduleApply(input: HTMLInputElement) {
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => {
       if (input.value === lastDispatched.current) return
       lastDispatched.current = input.value
       input.dispatchEvent(new Event('change', { bubbles: true }))
     }, debounceMs)
+  }
+
+  useEffect(() => {
+    // Text typed before hydration fired no input handler; apply it like a typing pause.
+    const input = inputRef.current
+    if (input && input.value !== lastDispatched.current) scheduleApply(input)
+    return () => {
+      if (timer.current) clearTimeout(timer.current)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on mount; later input goes through handleInput
+  }, [])
+
+  function handleInput(e: React.FormEvent<HTMLInputElement>) {
+    if (autocomplete) ac.inputProps.onInput(e)
+    scheduleApply(e.currentTarget)
   }
 
   const input = (
