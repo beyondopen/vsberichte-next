@@ -18,7 +18,7 @@ export default function MobileMenu() {
       <button
         onClick={() => setOpen(!open)}
         className="md:hidden p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
-        aria-label={open ? "Menu schliessen" : "Menu oeffnen"}
+        aria-label={open ? "Menü schließen" : "Menü öffnen"}
         aria-expanded={open}
       >
         <svg

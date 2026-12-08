@@ -20,14 +20,14 @@ const archivo = Archivo({
 export const metadata: Metadata = {
   title: "Verfassungsschutzberichte.de",
   description:
-    "Alle Verfassungsschutzberichte des Bundes und der Laender: gesammelt, durchsuchbar und analysiert.",
+    "Alle Verfassungsschutzberichte des Bundes und der Länder: gesammelt, durchsuchbar und analysiert.",
   metadataBase: new URL("https://verfassungsschutzberichte.de"),
   openGraph: {
     type: "website",
     siteName: "Verfassungsschutzberichte.de",
     title: "Verfassungsschutzberichte.de",
     description:
-      "Alle Verfassungsschutzberichte des Bundes und der Laender: gesammelt, durchsuchbar und analysiert.",
+      "Alle Verfassungsschutzberichte des Bundes und der Länder: gesammelt, durchsuchbar und analysiert.",
     images: [{ url: "/og.png", width: 1200, height: 630 }],
   },
   icons: {

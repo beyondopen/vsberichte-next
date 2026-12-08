@@ -46,7 +46,7 @@ export default function TrendChart({ statsData, terms }: TrendChartProps) {
         },
         yAxis: {
           type: 'value' as const,
-          name: 'rel. Haeufigkeit',
+          name: 'rel. Häufigkeit',
           nameLocation: 'center' as const,
           nameGap: 60,
           axisLabel: {
@@ -112,7 +112,7 @@ export default function TrendChart({ statsData, terms }: TrendChartProps) {
   return (
     <>
       {/* Chart */}
-      <div aria-label={`Liniendiagramm: Relative Haeufigkeit von ${terms.join(', ')}`}>
+      <div aria-label={`Liniendiagramm: Relative Häufigkeit von ${terms.join(', ')}`}>
         <ReactEChartsCore
           ref={chartRef}
           key={themeName}

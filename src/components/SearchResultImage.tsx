@@ -36,7 +36,7 @@ export default function SearchResultImage({ src, alt, highlightBoxes }: SearchRe
         type="button"
         onClick={() => setExpanded(true)}
         className="relative w-40 h-56 bg-gray-100 dark:bg-gray-800 rounded-lg flex-shrink-0 overflow-hidden cursor-zoom-in"
-        aria-label={`${alt} vergroessern`}
+        aria-label={`${alt} vergrößern`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img

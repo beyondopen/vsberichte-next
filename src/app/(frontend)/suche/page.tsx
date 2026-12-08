@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Suche -- Verfassungsschutzberichte.de',
-  description: 'Durchsuche alle Verfassungsschutzberichte von Bund und Laendern im Volltext.',
+  description: 'Durchsuche alle Verfassungsschutzberichte von Bund und Ländern im Volltext.',
   robots: { index: false, follow: false },
 }
 
@@ -137,7 +137,7 @@ export default async function SuchePage({ searchParams }: SearchPageProps) {
             <div className="max-w-6xl mx-auto px-6">
               <div className="flex flex-wrap items-baseline justify-between gap-4 mb-4">
                 <p className="text-lg font-medium">
-                  {results.total} {results.total === 1 ? 'Ergebnis' : 'Ergebnisse'} fuer &bdquo;{q}
+                  {results.total} {results.total === 1 ? 'Ergebnis' : 'Ergebnisse'} für &bdquo;{q}
                   &ldquo;
                 </p>
                 {totalPages > 1 && (
