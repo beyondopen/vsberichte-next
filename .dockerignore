@@ -7,5 +7,6 @@ data/images
 data/wordpos
 data/zips
 *.md
+!content/**/*.md
 .env
 .env.local

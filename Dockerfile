@@ -33,6 +33,8 @@ RUN addgroup --system --gid 32767 nodejs
 RUN adduser --system --uid 32767 nextjs
 
 COPY --from=builder /app/public ./public
+# Read by the news import migration at server start
+COPY --from=builder /app/content ./content
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
