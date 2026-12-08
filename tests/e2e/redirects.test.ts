@@ -24,3 +24,13 @@ test('/blog/ with trailing slash ends on /news', async ({ request }) => {
   const res = await request.get('/blog/')
   expect(new URL(res.url()).pathname).toBe('/news')
 })
+
+for (const url of ['/thueringen/2025', '/bund/1800', '/gibt/es/nicht']) {
+  test(`${url} shows the site's 404 page`, async ({ page }) => {
+    const res = await page.goto(url)
+    expect(res?.status()).toBe(404)
+    await expect(page).not.toHaveTitle(/Verfassungsschutzbericht /)
+    await expect(page.getByRole('heading', { name: 'Seite nicht gefunden' })).toBeVisible()
+    await expect(page.locator('main').getByRole('link', { name: 'Alle Berichte' })).toBeVisible()
+  })
+}

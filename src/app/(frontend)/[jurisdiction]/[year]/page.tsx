@@ -20,6 +20,7 @@ export async function generateMetadata({
   const { jurisdiction: slug, year: yearStr } = await params
   const jurisdiction = slugToJurisdiction(slug)
   const year = parseInt(yearStr, 10)
+  if (isNaN(year) || !(await getDocument(jurisdiction, year))) return {}
   return {
     title: `Verfassungsschutzbericht ${jurisdiction} ${year} -- Verfassungsschutzberichte.de`,
     description: `Verfassungsschutzbericht ${year} von ${jurisdiction}: durchsuchbar, mit Seitenbildern und als PDF herunterladbar.`,
