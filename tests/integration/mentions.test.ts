@@ -17,7 +17,7 @@ describe('mentions queries (integration)', () => {
 
   it('matrix has year-keyed sub-objects', async () => {
     const results = await getMentions('NSU')
-    for (const [jurisdiction, yearMap] of Object.entries(results)) {
+    for (const yearMap of Object.values(results)) {
       expect(typeof yearMap).toBe('object')
       const years = Object.keys(yearMap).map(Number)
       // Every key should be a plausible year
@@ -34,7 +34,6 @@ describe('mentions queries (integration)', () => {
     // At least some -2 (no report published) or -1 (we lack it) should appear
     const hasNeg2 = allValues.some(v => v === -2)
     const hasNeg1 = allValues.some(v => v === -1)
-    const hasZero = allValues.some(v => v === 0)
     const hasPositive = allValues.some(v => v > 0)
 
     // At minimum, we expect positive matches (NSU is in seed data)
@@ -52,14 +51,12 @@ describe('mentions queries (integration)', () => {
     const all = await getMentions('Verfassungsschutz')
     const bayernOnly = await getMentions('Verfassungsschutz', { jurisdiction: 'Bayern' })
 
-    // Both should have jurisdiction keys (matrix always includes all jurisdictions)
-    expect(Object.keys(bayernOnly).length).toBeGreaterThan(0)
-
-    // Bayern should have positive counts in the filtered result
-    const bayernYears = bayernOnly['Bayern']
-    if (bayernYears) {
-      const bayernPositive = Object.values(bayernYears).some(v => v > 0)
-      expect(bayernPositive).toBe(true)
+    // Bayern keeps exactly its matches; every other jurisdiction loses its matches
+    expect(Object.values(all['Bayern']).some(v => v > 0)).toBe(true)
+    expect(bayernOnly['Bayern']).toEqual(all['Bayern'])
+    for (const [jurisdiction, years] of Object.entries(bayernOnly)) {
+      if (jurisdiction === 'Bayern') continue
+      expect(Object.values(years).every(v => v <= 0)).toBe(true)
     }
   })
 

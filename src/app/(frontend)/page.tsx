@@ -378,6 +378,7 @@ export default async function HomePage() {
                 ZIP-Archiv der extrahierten Texte
               </div>
             </a>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- /api is a JSON route handler, not a page */}
             <a
               href="/api"
               className="group block border border-gray-200 dark:border-gray-800 rounded-xl p-6 hover:border-blue-300 dark:hover:border-blue-700 transition-colors"

@@ -91,7 +91,7 @@ export default function HomepageChart({ title, subtitle, queries, height = 224, 
         data: years.map((y) => yearData[y] ?? 0),
       })),
     }
-  }, [data])
+  }, [data, compact])
 
   return (
     <>
