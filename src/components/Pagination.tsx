@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { paginationItems, pageUrl as buildPageUrl } from "@/lib/pagination";
 
 interface PaginationProps {
   currentPage: number;
@@ -13,37 +14,8 @@ export default function Pagination({
 }: PaginationProps) {
   if (totalPages <= 1) return null;
 
-  const pages: (number | "...")[] = [];
-
-  // Always show first page
-  pages.push(1);
-
-  if (currentPage > 3) {
-    pages.push("...");
-  }
-
-  // Pages around current
-  for (
-    let i = Math.max(2, currentPage - 1);
-    i <= Math.min(totalPages - 1, currentPage + 1);
-    i++
-  ) {
-    pages.push(i);
-  }
-
-  if (currentPage < totalPages - 2) {
-    pages.push("...");
-  }
-
-  // Always show last page
-  if (totalPages > 1) {
-    pages.push(totalPages);
-  }
-
-  function pageUrl(page: number): string {
-    const separator = baseUrl.includes("?") ? "&" : "?";
-    return `${baseUrl}${separator}seite=${page}`;
-  }
+  const pages = paginationItems(currentPage, totalPages);
+  const pageUrl = (page: number) => buildPageUrl(baseUrl, page);
 
   return (
     <nav aria-label="Seitennavigation" className="flex items-center gap-1">
@@ -83,7 +55,7 @@ export default function Pagination({
         <Link
           href={pageUrl(currentPage + 1)}
           className="px-3 py-2 text-sm rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-          aria-label="Naechste Seite"
+          aria-label="Nächste Seite"
         >
           &rarr;
         </Link>

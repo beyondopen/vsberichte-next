@@ -135,18 +135,18 @@ test.describe('Search', () => {
     await expect(page.getByRole('listbox')).not.toBeVisible()
   })
 
-  test('pagination works', async ({ page }) => {
+  test('a single result page shows no pagination', async ({ page }) => {
+    // The seed corpus has fewer hits than one result page (20)
     await page.goto('/suche?q=Verfassungsschutz')
-    // If there are enough results, pagination should exist
-    const pageLinks = page.locator('nav a, a[href*="seite="]')
-    // Just check the page loads without error
-    await expect(page.locator('h1')).toContainText('Suche')
+    await expect(page.getByText(/\d+ Ergebnisse? für/)).toBeVisible()
+    await expect(page.getByText(/Seite \d+ von \d+/)).toHaveCount(0)
+    await expect(page.getByRole('navigation', { name: 'Seitennavigation' })).toHaveCount(0)
   })
 
   test('clicking result image opens expanded lightbox', async ({ page }) => {
     await page.goto('/suche?q=NSU')
     // Click the first search result thumbnail
-    const thumbnail = page.locator('article button[aria-label*="vergroessern"]').first()
+    const thumbnail = page.locator('article button[aria-label*="vergrößern"]').first()
     await expect(thumbnail).toBeVisible()
     await thumbnail.click()
 
@@ -166,7 +166,7 @@ test.describe('Search', () => {
 
   test('lightbox closes on Escape key', async ({ page }) => {
     await page.goto('/suche?q=NSU')
-    const thumbnail = page.locator('article button[aria-label*="vergroessern"]').first()
+    const thumbnail = page.locator('article button[aria-label*="vergrößern"]').first()
     await thumbnail.click()
 
     const lightbox = page.getByRole('dialog', { name: /Seite/ })
