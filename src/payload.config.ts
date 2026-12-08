@@ -1,6 +1,7 @@
 import { buildConfig } from 'payload'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { editorFeatures } from './lib/editor-features'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
@@ -29,7 +30,7 @@ export default buildConfig({
     // The standalone image has no Payload CLI, so pending migrations run at server start.
     prodMigrations: migrations,
   }),
-  editor: lexicalEditor({}),
+  editor: lexicalEditor({ features: editorFeatures }),
   collections: [Users, Documents, NewsArticles, Pages, Media],
   routes: {
     api: '/cms',
