@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getIndex, getFilteredDocuments, getYearBounds } from '@/lib/queries/documents'
-import { reportInfo, documentTypeLabels } from '@/lib/report-info'
+import { reportInfo, documentTypeLabels, latestReportYear } from '@/lib/report-info'
 import {
   jurisdictions,
   jurisdictionToSlug,
@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   title: 'Berichte -- Verfassungsschutzberichte.de',
   description:
-    'Alle Verfassungsschutzberichte von Bund und Laendern: gesammelt, durchsuchbar und als PDF herunterladbar.',
+    'Alle Verfassungsschutzberichte von Bund und Ländern: gesammelt, durchsuchbar und als PDF herunterladbar.',
 }
 
 const typeBadgeColors: Record<string, string> = {
@@ -79,7 +79,7 @@ export default async function BerichtePage({ searchParams }: BerichtePageProps) 
       })
     : []
 
-  const currentYear = new Date().getFullYear()
+  const lastYear = latestReportYear()
   const yearBounds = await getYearBounds()
 
   // Build a lookup map: jurisdiction -> Set of available years (for grid)
@@ -90,7 +90,7 @@ export default async function BerichtePage({ searchParams }: BerichtePageProps) 
 
   // Grid rows after applying the jurisdiction/year filters; rows whose
   // year window is empty disappear entirely.
-  const gridYearEnd = Math.min(currentYear, maxYear ?? currentYear)
+  const gridYearEnd = Math.min(lastYear, maxYear ?? lastYear)
   const gridJurisdictions = showGrid
     ? jurisdictions.filter((jur) => {
         if (selectedJurisdictions.length > 0 && !selectedJurisdictions.includes(jur))
@@ -395,6 +395,7 @@ export default async function BerichtePage({ searchParams }: BerichtePageProps) 
               </svg>
               Alle Texte herunterladen (ZIP)
             </a>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- /api is a JSON route handler, not a page */}
             <a
               href="/api"
               className="inline-flex items-center gap-2 px-5 py-3 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-300 hover:border-gray-400 dark:hover:border-gray-500 transition-colors font-medium text-sm"

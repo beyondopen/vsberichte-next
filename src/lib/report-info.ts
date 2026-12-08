@@ -108,6 +108,11 @@ export const languageLabels: Record<string, string> = {
   en: 'Englisch',
 }
 
+/** A report covers one calendar year and appears during the following year. */
+export function latestReportYear(now: Date = new Date()): number {
+  return now.getFullYear() - 1
+}
+
 export const reportInfo = {
   abbreviations,
   startYear,

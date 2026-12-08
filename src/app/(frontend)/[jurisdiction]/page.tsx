@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getFilteredDocuments } from '@/lib/queries/documents'
 import { jurisdictions, slugToJurisdiction, jurisdictionToSlug } from '@/lib/jurisdictions'
-import { reportInfo, documentTypeLabels } from '@/lib/report-info'
+import { reportInfo, documentTypeLabels, latestReportYear } from '@/lib/report-info'
 
 export const revalidate = 86400
 
@@ -43,7 +43,7 @@ export default async function JurisdictionPage({
 
   const documents = await getFilteredDocuments({ jurisdictions: [jurisdiction] })
 
-  const currentYear = new Date().getFullYear()
+  const lastYear = latestReportYear()
   const noReportYears = new Set(reportInfo.noReports[jurisdiction] || [])
   const availableYears = new Set(
     documents.filter((d) => d.document_type === 'jahresbericht').map((d) => d.year)
@@ -123,8 +123,8 @@ export default async function JurisdictionPage({
           </div>
           <div className="flex flex-wrap gap-1.5">
             {Array.from(
-              { length: currentYear - jurStartYear + 1 },
-              (_, i) => currentYear - i
+              { length: lastYear - jurStartYear + 1 },
+              (_, i) => lastYear - i
             ).map((year) => {
               if (noReportYears.has(year)) {
                 return (

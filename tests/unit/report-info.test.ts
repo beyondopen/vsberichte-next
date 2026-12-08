@@ -5,6 +5,7 @@ import {
   noReports,
   documentTypeLabels,
   reportInfo,
+  latestReportYear,
 } from '@/lib/report-info'
 import { jurisdictions } from '@/lib/jurisdictions'
 
@@ -83,5 +84,12 @@ describe('reportInfo export', () => {
     expect(reportInfo.abbreviations).toBe(abbreviations)
     expect(reportInfo.startYear).toBe(startYear)
     expect(reportInfo.noReports).toBe(noReports)
+  })
+})
+
+describe('latestReportYear', () => {
+  it('is the previous calendar year, because a report appears the year after it covers', () => {
+    expect(latestReportYear(new Date('2026-12-08'))).toBe(2025)
+    expect(latestReportYear(new Date('2027-01-01'))).toBe(2026)
   })
 })
