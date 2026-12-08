@@ -5,10 +5,13 @@ import HomepageChart from "@/components/HomepageChart";
 import CoverageMatrix from "@/components/CoverageMatrix";
 import { reportInfo } from "@/lib/report-info";
 import LegacyHashRedirect from "@/components/LegacyHashRedirect";
-import { getIndex, getMainReportPageCount } from "@/lib/queries/documents";
+import { getIndex, getMainReportPageCount, getCoverImages } from "@/lib/queries/documents";
 import { MAIN_DOCUMENT_TYPE } from "@/lib/variants";
 
 const numberFormat = new Intl.NumberFormat("de-DE");
+
+/** Title pages in the opener: two rows more than fill the widest grid. */
+const COVER_COUNT = 60;
 
 const examples = [
   { q: "NSU", label: "NSU" },
@@ -82,16 +85,19 @@ function SectionHeading({ kicker, title, id }: { kicker: string; title: string; 
 }
 
 export default async function HomePage() {
-  const [{ index, total }, pageCount] = await Promise.all([
+  const [{ index, total }, pageCount, covers] = await Promise.all([
     getIndex(MAIN_DOCUMENT_TYPE),
     getMainReportPageCount(),
+    getCoverImages(COVER_COUNT),
   ]);
 
   const held = index.filter((j) => j.years.length > 0);
   const allYears = held.flatMap((j) => j.years);
   const hasReports = allYears.length > 0;
   const startYears = index.flatMap((j) => reportInfo.startYear[j.jurisdiction] ?? []);
-  const minYear = hasReports ? Math.min(...allYears, ...startYears) : 0;
+  const firstHeldYear = hasReports ? Math.min(...allYears) : 0;
+  // The matrix also shows the years before the first held report.
+  const minYear = hasReports ? Math.min(firstHeldYear, ...startYears) : 0;
   const latestYear = hasReports ? Math.max(...allYears) : 0;
   // Authorities expected to publish for the latest year: started by then and not a known gap year.
   const expected = index.filter(
@@ -105,36 +111,56 @@ export default async function HomePage() {
     { value: numberFormat.format(total), label: "Jahresberichte" },
     { value: numberFormat.format(pageCount), label: "Seiten im Volltext" },
     { value: String(held.length), label: "Behörden" },
-    ...(hasReports ? [{ value: `${minYear}–${latestYear}`, label: "Berichtsjahre" }] : []),
+    ...(hasReports ? [{ value: `${firstHeldYear}–${latestYear}`, label: "Berichtsjahre" }] : []),
   ];
 
   return (
     <>
       <LegacyHashRedirect />
 
-      <section className="border-b border-gray-200 dark:border-gray-800">
-        <div className="max-w-6xl mx-auto px-6 pt-16 pb-14 lg:pt-24 lg:pb-20 grid lg:grid-cols-12 gap-12 lg:gap-16 items-end">
-          <div className="lg:col-span-8">
-            <p className="text-sm font-medium uppercase tracking-widest text-blue-700 dark:text-blue-400 mb-5">
+      <section className="relative isolate overflow-hidden bg-gray-950 text-white">
+        <div aria-hidden="true" className="absolute inset-0 -z-10">
+          <div className="absolute -inset-x-40 -top-24 -bottom-24 grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-12 gap-3 -rotate-6 origin-center opacity-45 grayscale">
+            {covers.map((c) => (
+              <Image
+                key={c.file_url}
+                src={c.file_url}
+                alt=""
+                width={160}
+                height={226}
+                sizes="(min-width: 1024px) 10vw, (min-width: 640px) 14vw, 18vw"
+                className="aspect-[1/1.414] w-full rounded-sm object-cover object-top shadow-lg"
+              />
+            ))}
+          </div>
+          <div className="absolute inset-0 bg-gray-950/85 lg:bg-transparent lg:bg-gradient-to-r lg:from-gray-950 lg:via-gray-950/90 lg:to-gray-950/35" />
+          <div className="absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-gray-950 via-gray-950/90 to-transparent" />
+        </div>
+
+        <div className="max-w-6xl mx-auto px-6 pt-20 pb-12 lg:pt-32 lg:pb-16">
+          <div className="max-w-3xl">
+            <p className="text-sm font-medium uppercase tracking-widest text-blue-300 mb-6">
               Archiv der Verfassungsschutzberichte
             </p>
-            <h1 className="font-headline font-bold text-4xl sm:text-5xl lg:text-6xl leading-[1.05] tracking-tight mb-6">
-              &Uuml;ber was informiert der Verfassungs&shy;schutz?
+            <h1 className="font-headline font-bold text-5xl sm:text-6xl lg:text-7xl leading-[0.98] tracking-tight mb-8 text-balance">
+              Was der Verfassungs&shy;schutz aufschreibt.
+              {hasReports && (
+                <span className="block text-gray-400"> Seit {firstHeldYear}.</span>
+              )}
             </h1>
-            <p className="text-lg lg:text-xl text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl mb-10">
-              Das Bundesamt und die 16 Landes&auml;mter ver&ouml;ffentlichen
-              jedes Jahr einen Bericht. Hier sind sie alle gesammelt,
-              durchsuchbar und &uuml;ber Jahrzehnte vergleichbar.
+            <p className="text-lg lg:text-xl text-gray-300 leading-relaxed max-w-2xl mb-10">
+              Die Jahresberichte von Bundesamt und Landes&auml;mtern im
+              Volltext: durchsuchbar, vergleichbar, frei herunterladbar.
             </p>
             <div className="max-w-2xl">
-              <SearchForm />
-              <p className="mt-4 text-sm text-gray-600 dark:text-gray-400">
+              <SearchForm size="lg" />
+              <p className="mt-4 text-sm text-gray-300">
                 <span className="mr-2">Zum Beispiel:</span>
                 {examples.map((ex, i) => (
                   <span key={ex.q}>
                     <Link
                       href={`/suche?q=${encodeURIComponent(ex.q)}`}
-                      className="text-gray-800 dark:text-gray-200 underline decoration-gray-300 dark:decoration-gray-600 underline-offset-4 hover:decoration-current"
+                      className="text-white underline decoration-gray-500 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300"
                     >
                       {ex.label}
                     </Link>
@@ -145,11 +171,11 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <dl className="lg:col-span-4 grid grid-cols-2 gap-px bg-gray-200 dark:bg-gray-800 border border-gray-200 dark:border-gray-800 rounded-lg overflow-hidden">
+          <dl className="mt-16 lg:mt-24 grid grid-cols-2 lg:grid-cols-4 gap-y-8 border-t border-white/15 pt-8">
             {stats.map((s) => (
-              <div key={s.label} className="bg-white dark:bg-gray-950 px-5 py-6">
-                <dt className="text-sm text-gray-600 dark:text-gray-400">{s.label}</dt>
-                <dd className="mt-1 font-headline font-bold text-2xl tracking-tight tabular-nums whitespace-nowrap">
+              <div key={s.label}>
+                <dt className="text-sm text-gray-400">{s.label}</dt>
+                <dd className="mt-1 font-headline font-bold text-3xl lg:text-4xl tracking-tight tabular-nums whitespace-nowrap">
                   {s.value}
                 </dd>
               </div>

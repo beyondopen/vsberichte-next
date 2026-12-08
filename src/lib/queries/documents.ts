@@ -199,6 +199,33 @@ export const getMainReportPageCount = unstable_cache(
   { revalidate: 3600, tags: ['corpus'] }
 )
 
+export interface CoverImage {
+  file_url: string
+  jurisdiction: string
+  year: number
+}
+
+/**
+ * Title pages of up to `limit` main reports, in a stable mixed order across
+ * authorities and decades.
+ */
+export const getCoverImages = unstable_cache(
+  async (limit: number): Promise<CoverImage[]> => {
+    const result = await pool.query<CoverImage>(
+      `SELECT p.file_url, d.jurisdiction, d.year
+       FROM document d
+       JOIN document_page p ON p.document_id = d.id AND p.page_number = 1
+       WHERE ${MAIN_REPORT_SQL}
+       ORDER BY md5(d.file_url)
+       LIMIT $1`,
+      [limit]
+    )
+    return result.rows
+  },
+  ['cover-images'],
+  { revalidate: 3600, tags: ['corpus'] }
+)
+
 /**
  * Get total word count for a document (sum of all token counts).
  */

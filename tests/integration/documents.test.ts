@@ -6,6 +6,7 @@ import {
   getDocument,
   getDocumentPages,
   getMainReportPageCount,
+  getCoverImages,
   getWordCount,
   getFilteredDocuments,
   getRelatedYears,
@@ -20,6 +21,19 @@ describe('documents queries (integration)', () => {
     )
     expect(Number(rows[0].all)).toBeGreaterThan(Number(rows[0].main))
     expect(await getMainReportPageCount()).toBe(Number(rows[0].main))
+  })
+
+  it('getCoverImages returns title pages of main reports only, in a stable order', async () => {
+    const covers = await getCoverImages(100)
+    const { rows } = await pool.query<{ n: string }>(
+      `SELECT COUNT(*) AS n FROM document d JOIN document_page p ON p.document_id = d.id AND p.page_number = 1
+       WHERE d.document_type = 'jahresbericht' AND d.language = 'de'`
+    )
+    expect(covers.length).toBe(Math.min(100, Number(rows[0].n)))
+    for (const c of covers) expect(c.file_url).toMatch(/_0\.(jpg|png)$/)
+    expect(covers.some((c) => /kurzfassung|_en_/.test(c.file_url))).toBe(false)
+    expect(await getCoverImages(100)).toEqual(covers)
+    expect(await getCoverImages(2)).toEqual(covers.slice(0, 2))
   })
 
   it('getIndex returns jurisdictions with years', async () => {

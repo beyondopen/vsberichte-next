@@ -25,6 +25,18 @@ test.describe('Homepage', () => {
     await expect(bund).toHaveAttribute('href', '/berichte#bund')
   })
 
+  test('opens with a wall of report title pages that stays out of the accessibility tree', async ({ page }) => {
+    await page.goto('/')
+    const hero = page.locator('main section').first()
+    const covers = hero.locator('img')
+    await expect(covers.first()).toBeAttached()
+    expect(await covers.count()).toBeGreaterThan(0)
+    for (const alt of await covers.evaluateAll((imgs) => imgs.map((i) => i.getAttribute('alt')))) {
+      expect(alt).toBe('')
+    }
+    await expect(hero.getByRole('img')).toHaveCount(0)
+  })
+
   test('shows no emoji', async ({ page }) => {
     await page.goto('/')
     const text = await page.locator('main').innerText()

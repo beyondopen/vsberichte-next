@@ -37,12 +37,12 @@ export default function SearchForm({
 
   const inputClass =
     size === 'lg'
-      ? 'w-full px-5 py-3.5 rounded-lg text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-300'
+      ? 'w-full px-4 sm:px-5 py-3.5 rounded-lg text-base sm:text-lg text-gray-900 bg-white placeholder-gray-500 shadow-xl focus:outline-none focus:ring-4 focus:ring-blue-300'
       : 'w-full px-4 py-3 rounded-lg text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
 
   const buttonClass =
     size === 'lg'
-      ? 'px-6 py-3.5 bg-gray-900 text-white rounded-lg font-medium hover:bg-gray-800 transition-colors'
+      ? 'px-5 sm:px-7 py-3.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300'
       : 'px-6 py-3 bg-blue-700 text-white rounded-lg font-medium hover:bg-blue-800 transition-colors'
 
   return (
