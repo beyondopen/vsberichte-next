@@ -1,36 +1,121 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# vsberichte-next
 
-## Getting Started
+Archive of the annual reports of the German domestic intelligence agencies
+(Verfassungsschutzberichte) of the federation and the 16 states: full-text
+search, a page viewer, term trends across years and states, and a JSON API.
+It serves [verfassungsschutzberichte.de](https://verfassungsschutzberichte.de).
 
-First, run the development server:
+## Stack
 
-```bash
+| Part | What it does |
+|---|---|
+| Next.js (App Router) | public site, API routes under `/api` |
+| Payload CMS | admin at `/admin`, REST under `/cms`; pages, news, media, users |
+| PostgreSQL | Payload tables plus the search tables `document`, `document_page`, `token_count` |
+| Python worker (`scripts/`) | FastAPI service and CLI: text extraction, page images, word positions, ZIP archives |
+
+The site reads search data with plain SQL (`src/lib/queries`); Payload owns
+only the CMS collections.
+
+## Data directory
+
+`DATA_DIR` (default `/data`) holds everything derived from the PDFs:
+
+| Path | Content |
+|---|---|
+| `pdfs/` | the reports, named `vsbericht-<state>-<year>.pdf`, federal reports without a state code |
+| `images/` | one PNG per page, `<pdf stem>_<page index>.png` |
+| `wordpos/` | word positions per page for search highlighting, gzipped JSON |
+| `zips/` | archives of all PDFs and all texts for download |
+
+`scripts/report_info.py` derives state and year from the file name,
+`classify_document_type` in `scripts/ingest.py` the document type:
+`kurzfassung` and `_en` in the name mark the short and English versions.
+
+## Local development
+
+Requires Node, Docker and `mise`.
+
+```sh
+cp .env.example .env
+docker compose up -d db worker
+npm install
+npm run seed          # migrations, seed PDFs, ingestion, CMS pages, news
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The seed creates seven small PDFs, so search and charts have data. Create the
+first admin user at `/admin` after seeding.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tests
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```sh
+npm run typecheck
+npm run lint
+npm test -- --coverage     # unit and integration, needs the db container
+npm run test:e2e           # Playwright, starts the dev server on port 3333
+```
 
-## Learn More
+The ingestion end-to-end test needs the worker container on port 8000.
 
-To learn more about Next.js, take a look at the following resources:
+## Adding new reports
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Reports appear during the year after the one they cover. For each new PDF:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Run OCR and size reduction on the original (the old site's
+   `scripts/new_docs.sh <dir> process`), then check text quality and page
+   count against the original.
+2. Copy the result to `pdfs/` under its canonical name.
+3. Ingest it in the worker container:
 
-## Deploy on Vercel
+   ```sh
+   python ingest.py 'vsbericht-bw-2025'
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   The argument is a glob without `.pdf`. An existing document is skipped
+   with "already added?". The `document` row is written before its pages; if
+   a run fails halfway, delete that row before retrying.
+4. Rebuild the download archives: `python create_zips.py`.
+5. Expire the cached counts and charts:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   ```sh
+   curl -X POST -H "x-revalidate-secret: $PAYLOAD_SECRET" https://<host>/api/revalidate
+   ```
+
+Uploading a PDF in the Payload admin (`Documents`) runs the same steps 3 and 5
+through the worker, except for the ZIP archives.
+
+## News and pages
+
+News articles live as markdown in `content/news/`, images in
+`content/news/images/`. Frontmatter: `title`, `date` and `slug` are required,
+`tags` (`[a, b]`) and `coverImage` are optional.
+
+```sh
+npx tsx scripts/seed-news.ts
+```
+
+creates or updates each article by slug and uploads its images once. Editing
+an article in the admin and running the script again overwrites the edit. The
+migration `import_news` ran the same import once in production; articles
+written in the admin afterwards need no file here.
+
+## Deployment
+
+The app and the worker are built from this repository (`Dockerfile`,
+`scripts/Dockerfile`) and share the data directory. Required environment:
+
+| Variable | App | Worker |
+|---|---|---|
+| `DATABASE_URL` | yes | yes |
+| `PAYLOAD_SECRET` | yes, Payload refuses to start without it | – |
+| `DATA_DIR` | yes | yes |
+| `MEDIA_DIR` | uploads directory | – |
+| `WORKER_URL` | yes | – |
+
+`ANALYTICS_ENABLED=true` as a build argument adds the Matomo snippet.
+Production runs pending migrations at server start (`prodMigrations`);
+locally use `npm run migrate`.
+
+The move from the previous Flask site is planned in
+[docs/cutover.md](docs/cutover.md).

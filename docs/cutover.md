@@ -24,9 +24,8 @@ and `.avif`, new: `.png`). `wordpos/` is shared by file name.
    import: Bund, HB, MV, NI, RP, SN, BW, HE, SL and TH 2025.
 3. **Stray row.** `document` id 10, `/pdfs/vsbericht-rl-2023.pdf`, filed as
    Bund 2023, with no file on disk. It is a second document for Bund 2023.
-4. **News content.** `scripts/seed-news.ts` holds short summaries, not the
-   four original posts (old repo `src/blog/posts/*.md`, about 1,900 words, with
-   the images `vsberichte.jpg` and `regional.png`).
+4. **News content.** The articles in the database are short summaries, not
+   the four original posts.
 5. **Analytics.** The Matomo snippet renders only if `ANALYTICS_ENABLED=true`
    is passed as a build argument (`Dockerfile`), because pages are prerendered
    at build time. `vsb-next` has no build options set.
@@ -73,22 +72,15 @@ delete it with its pages and token counts.
 
 ### 3. Yearly workflow in the new system
 
-Pick one path and document it in the README:
-
-- **Filename ingestion:** keep `new_docs.sh process` for OCR and size
-  reduction, copy into `pdfs/`, run `ingest.py '<stem>'`, then revalidate.
-  No Payload involvement.
-- **Payload upload:** upload the processed PDF in the admin, the job hands
-  it to the worker, the worker writes the rows. This needs the admin account
-  and makes the `documents` collection the record of truth from then on.
-
-The ZIP downloads (`create_zips.py`) need a step in both paths.
+Filename ingestion, as described in the README under "Adding new reports".
+Uploads through the Payload admin remain possible for single documents.
 
 ### 4. Migrate news
 
-Convert the four markdown posts to Lexical with their images uploaded to
-`media`, replacing the seeded summaries. Slugs stay as in the redirects in
-`next.config.ts`.
+`content/news/` holds the four original posts with their images. The
+migration `import_news` replaces the summaries by slug and uploads the images
+when the deploy starts the app. Check: four articles with their original
+titles, the table in "Urteil im Anhang", both images.
 
 ### 5. Switch the domain
 
