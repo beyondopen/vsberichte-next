@@ -76,7 +76,7 @@ export default async function NewsArticlePage({
           >
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
           </svg>
-          Alle Beitraege
+          Alle Beiträge
         </Link>
 
         {/* Post header */}
@@ -114,7 +114,7 @@ export default async function NewsArticlePage({
             href="/news"
             className="text-blue-700 dark:text-blue-400 font-medium hover:underline"
           >
-            Alle Beitraege anzeigen &rarr;
+            Alle Beiträge anzeigen &rarr;
           </Link>
         </div>
       </div>

@@ -38,7 +38,7 @@ export default async function NewsPage() {
         <div className="max-w-3xl mx-auto px-6">
           {docs.length === 0 && (
             <p className="text-gray-500 dark:text-gray-400 py-12 text-center">
-              Noch keine Beitraege vorhanden.
+              Noch keine Beiträge vorhanden.
             </p>
           )}
           {docs.map((post, idx) => {

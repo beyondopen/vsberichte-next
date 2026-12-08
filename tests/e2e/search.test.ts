@@ -160,7 +160,7 @@ test.describe('Search', () => {
     await expect(expandedImg).toBeVisible()
 
     // Close via the close button
-    await lightbox.locator('button[aria-label="Schliessen"]').click()
+    await lightbox.locator('button[aria-label="Schließen"]').click()
     await expect(lightbox).not.toBeVisible()
   })
 
