@@ -3,6 +3,7 @@ import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import sharp from 'sharp'
 import { Users } from './collections/Users'
 import { NewsArticles } from './collections/NewsArticles'
 import { Pages } from './collections/Pages'
@@ -14,7 +15,9 @@ const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 export default buildConfig({
-  secret: process.env.PAYLOAD_SECRET || 'dev-secret-please-change',
+  // Payload refuses to start with an empty secret
+  secret: process.env.PAYLOAD_SECRET ?? '',
+  sharp,
   db: postgresAdapter({
     pool: {
       connectionString:
@@ -81,10 +84,13 @@ export default buildConfig({
             // background job does not have. Non-fatal: caches expire after
             // their revalidate window anyway.
             try {
-              await fetch(`http://localhost:${process.env.PORT || 3000}/api/revalidate`, {
+              const revalidation = await fetch(`http://localhost:${process.env.PORT || 3000}/api/revalidate`, {
                 method: 'POST',
-                headers: { 'x-revalidate-secret': process.env.PAYLOAD_SECRET || '' },
+                headers: { 'x-revalidate-secret': process.env.PAYLOAD_SECRET ?? '' },
               })
+              if (!revalidation.ok) {
+                console.warn(`Cache revalidation after processing failed: HTTP ${revalidation.status}`)
+              }
             } catch (e) {
               console.warn('Cache revalidation after processing failed:', e)
             }
