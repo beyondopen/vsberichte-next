@@ -146,6 +146,7 @@ export async function getDocument(jurisdiction: string, year: number): Promise<D
     `SELECT id, year, title, jurisdiction, file_url, num_pages, document_type
      FROM document
      WHERE jurisdiction = $1 AND year = $2
+     ORDER BY document_type = 'jahresbericht' DESC, id
      LIMIT 1`,
     [jurisdiction, year]
   )

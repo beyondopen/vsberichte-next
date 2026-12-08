@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { getIndex } from '@/lib/queries/documents'
 
 export async function GET() {
-  const { index, total } = await getIndex()
+  // Annual reports only: one entry per year, as the Flask API had
+  const { index, total } = await getIndex('jahresbericht')
   const reports = index.map(item => ({
     jurisdiction: item.jurisdiction,
     years: item.years,

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import './setup'
+import pool from '@/lib/db'
 import {
   getIndex,
   getDocument,
@@ -40,13 +41,24 @@ describe('documents queries (integration)', () => {
     expect(jahrTotal).toBeGreaterThan(kurzTotal)
   })
 
-  it('getDocument returns a seeded document', async () => {
+  it('getDocument returns the annual report when a year has several documents', async () => {
     const doc = await getDocument('Bund', 2023)
-    // May return jahresbericht or other type — just check it exists
-    if (doc) {
-      expect(doc.jurisdiction).toBe('Bund')
-      expect(doc.year).toBe(2023)
-      expect(doc.num_pages).toBeGreaterThan(0)
+    expect(doc?.document_type).toBe('jahresbericht')
+    expect(doc?.num_pages).toBeGreaterThan(0)
+  })
+
+  it('getDocument prefers the annual report even if another type was ingested first', async () => {
+    const year = 1801
+    await pool.query(
+      `INSERT INTO document (year, jurisdiction, title, file_url, num_pages, document_type)
+       VALUES ($1, 'Bund', 'Kurzfassung', '/pdfs/order-test-kurz.pdf', 1, 'kurzfassung'),
+              ($1, 'Bund', 'Jahresbericht', '/pdfs/order-test-jb.pdf', 1, 'jahresbericht')`,
+      [year]
+    )
+    try {
+      expect((await getDocument('Bund', year))?.document_type).toBe('jahresbericht')
+    } finally {
+      await pool.query('DELETE FROM document WHERE year = $1', [year])
     }
   })
 

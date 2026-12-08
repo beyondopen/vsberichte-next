@@ -28,7 +28,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }))
 
   // Jurisdiction overview + document pages
-  const { index } = await getIndex()
+  // One URL per jurisdiction and year: the viewer shows the annual report
+  const { index } = await getIndex('jahresbericht')
   const jurisdictionRoutes: MetadataRoute.Sitemap = []
   const documentRoutes: MetadataRoute.Sitemap = []
   for (const entry of index) {
