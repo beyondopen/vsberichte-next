@@ -29,8 +29,29 @@ only the CMS collections.
 | `zips/` | archives of all PDFs and all texts for download |
 
 `scripts/report_info.py` derives state and year from the file name,
-`classify_document_type` in `scripts/ingest.py` the document type:
-`kurzfassung` and `_en` in the name mark the short and English versions.
+`scripts/ingest.py` the document type and the language: `kurzfassung` or
+`_parl` in the name mark a short or parliamentary version, a two-letter
+suffix such as `_en` or `-en` the language (ISO 639-1, German without
+suffix). Each state, year, type and language combination exists once; the
+database rejects a second document for it, and an upload through the
+Payload admin for an existing edition ends with an error naming the
+document to remove first.
+
+## Main reports and variants
+
+Each state and year has one main report: the German Jahresbericht. Short
+versions, parliamentary versions and translations are variants of it.
+
+- The viewer shows the main report at `/<state>/<year>` and a variant at
+  `/<state>/<year>/<variant>`, for example `/bund/2023/kurzfassung`,
+  `/berlin/2008/en` or `/bund/2023/kurzfassung-en`. Text export and JSON
+  API follow the same scheme; each viewer page links the other editions.
+- Search covers all documents and marks variants.
+- Analysis, trends, the map and the report grid count main reports only,
+  so a translation or short version never counts a hit twice.
+- The language filter on `/berichte` offers the languages present in the
+  corpus. All pages are indexed with the German text-search configuration,
+  so search in translations works on prefixes but without English stemming.
 
 ## Local development
 
@@ -44,7 +65,8 @@ npm run seed          # migrations, seed PDFs, ingestion, CMS pages, news
 npm run dev
 ```
 
-The seed creates seven small PDFs, so search and charts have data. Create the
+The seed creates seven small PDFs, among them a short version and an English
+translation, so search, charts and variants have data. Create the
 first admin user at `/admin` after seeding.
 
 ## Tests

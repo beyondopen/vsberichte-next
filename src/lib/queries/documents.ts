@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache'
 
 import pool from '@/lib/db'
+import { MAIN_DOCUMENT_TYPE, MAIN_REPORT_SQL, PRIMARY_LANGUAGE, type Variant } from '@/lib/variants'
 import { jurisdictions } from '@/lib/jurisdictions'
 
 export interface Document {
@@ -11,6 +12,7 @@ export interface Document {
   file_url: string
   num_pages: number
   document_type: string
+  /** ISO 639-1 code, e.g. "de". */
   language: string
 }
 
@@ -39,8 +41,8 @@ export const getIndex = unstable_cache(
   let result
   if (documentType) {
     result = await pool.query<{ jurisdiction: string; year: number }>(
-      'SELECT jurisdiction, year FROM document WHERE document_type = $1 ORDER BY jurisdiction, year DESC',
-      [documentType]
+      'SELECT jurisdiction, year FROM document WHERE document_type = $1 AND language = $2 ORDER BY jurisdiction, year DESC',
+      [documentType, PRIMARY_LANGUAGE]
     )
   } else {
     result = await pool.query<{ jurisdiction: string; year: number }>(
@@ -141,16 +143,32 @@ export async function getFilteredDocuments(filters: DocumentFilter = {}): Promis
 /**
  * Get a single document by jurisdiction and year.
  */
-export async function getDocument(jurisdiction: string, year: number): Promise<Document | null> {
+export async function getDocument(
+  jurisdiction: string,
+  year: number,
+  variant: Variant = { documentType: MAIN_DOCUMENT_TYPE, language: PRIMARY_LANGUAGE }
+): Promise<Document | null> {
   const result = await pool.query<Document>(
-    `SELECT id, year, title, jurisdiction, file_url, num_pages, document_type
+    `SELECT id, year, title, jurisdiction, file_url, num_pages, document_type, language
      FROM document
-     WHERE jurisdiction = $1 AND year = $2
-     ORDER BY document_type = 'jahresbericht' DESC, id
+     WHERE jurisdiction = $1 AND year = $2 AND document_type = $3 AND language = $4
+     ORDER BY id
      LIMIT 1`,
-    [jurisdiction, year]
+    [jurisdiction, year, variant.documentType, variant.language]
   )
   return result.rows[0] ?? null
+}
+
+/** All documents of one jurisdiction and year: the main report and its variants, main report first. */
+export async function getEditions(jurisdiction: string, year: number): Promise<Document[]> {
+  const result = await pool.query<Document>(
+    `SELECT d.id, d.year, d.title, d.jurisdiction, d.file_url, d.num_pages, d.document_type, d.language
+     FROM document d
+     WHERE d.jurisdiction = $1 AND d.year = $2
+     ORDER BY (${MAIN_REPORT_SQL}) DESC, d.document_type, d.language, d.id`,
+    [jurisdiction, year]
+  )
+  return result.rows
 }
 
 /**
@@ -206,14 +224,23 @@ export async function getWordCount(documentId: number): Promise<number> {
 }
 
 /**
- * Get other available years for the same jurisdiction (excludes given year).
+ * Years of the jurisdiction's other main reports (excludes given year).
  */
 export async function getRelatedYears(jurisdiction: string, excludeYear: number): Promise<number[]> {
   const result = await pool.query<{ year: number }>(
-    `SELECT year FROM document
-     WHERE jurisdiction = $1 AND year != $2
-     ORDER BY year DESC`,
+    `SELECT DISTINCT d.year FROM document d
+     WHERE d.jurisdiction = $1 AND d.year != $2 AND ${MAIN_REPORT_SQL}
+     ORDER BY d.year DESC`,
     [jurisdiction, excludeYear]
   )
   return result.rows.map(r => r.year)
 }
+
+/** Languages present in the corpus as ISO 639-1 codes, most documents first. */
+export async function getLanguages(): Promise<string[]> {
+  const { rows } = await pool.query<{ language: string }>(
+    'SELECT language FROM document GROUP BY language ORDER BY COUNT(*) DESC, language'
+  )
+  return rows.map((r) => r.language)
+}
+

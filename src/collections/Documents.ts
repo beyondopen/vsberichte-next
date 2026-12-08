@@ -66,13 +66,12 @@ export const Documents: CollectionConfig = {
     },
     {
       name: 'language',
-      type: 'select',
+      type: 'text',
       required: true,
       defaultValue: 'de',
-      options: [
-        { label: 'Deutsch', value: 'de' },
-        { label: 'Englisch', value: 'en' },
-      ],
+      admin: { description: 'Sprachcode nach ISO 639-1, z. B. de, en, tr' },
+      validate: (value: string | null | undefined) =>
+        (typeof value === 'string' && /^[a-z]{2}$/.test(value)) || 'Zwei Kleinbuchstaben nach ISO 639-1, z. B. de oder en',
     },
     { name: 'pdf', type: 'upload', relationTo: 'media', required: true },
     {

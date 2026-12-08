@@ -25,6 +25,7 @@ test.describe('Automatic Ingestion Pipeline', () => {
   let payloadToken = ''
   let mediaId: number | null = null
   let documentId: number | null = null
+  let duplicateId: number | null = null
   const testYear = 2097
 
   async function payloadFetch(urlPath: string, options: RequestInit = {}) {
@@ -168,8 +169,38 @@ print('OK')
     expect(bundReport.years).toContain(testYear)
   })
 
+  test('an upload for an existing edition fails with a clear error', async () => {
+    test.skip(!mediaId, 'needs the upload of the previous test')
+    const createRes = await payloadFetch('/cms/documents', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: `Auto Pipeline Test ${testYear} again`,
+        jurisdiction: 'Bund',
+        year: testYear,
+        documentType: 'jahresbericht',
+        language: 'de',
+        pdf: mediaId,
+      }),
+    })
+    expect(createRes.ok).toBe(true)
+    duplicateId = (await createRes.json()).doc?.id
+
+    let doc: { processingStatus?: string; processingError?: string } = {}
+    for (let i = 0; i < 12; i++) {
+      await new Promise((r) => setTimeout(r, 5000))
+      doc = await (await payloadFetch(`/cms/documents/${duplicateId}`)).json()
+      if (doc.processingStatus === 'completed' || doc.processingStatus === 'error') break
+    }
+    expect(doc.processingStatus).toBe('error')
+    expect(doc.processingError).toContain(`Bund ${testYear} (jahresbericht, de) exists already as /pdfs/document-${documentId}.pdf`)
+  })
+
   test.afterAll(async () => {
     // Cleanup Payload
+    if (duplicateId) {
+      await payloadFetch(`/cms/documents/${duplicateId}`, { method: 'DELETE' })
+    }
     if (documentId) {
       await payloadFetch(`/cms/documents/${documentId}`, { method: 'DELETE' })
     }
@@ -200,7 +231,7 @@ conn.close()
 
     // Cleanup files
     try {
-      execSync(`rm -f ${DATA_DIR}/pdfs/auto-pipeline-test.pdf ${DATA_DIR}/pdfs/document-${documentId}.pdf`, { stdio: 'pipe' })
+      execSync(`rm -f ${DATA_DIR}/pdfs/auto-pipeline-test.pdf ${DATA_DIR}/pdfs/document-${documentId}.pdf ${DATA_DIR}/pdfs/document-${duplicateId}.pdf`, { stdio: 'pipe' })
       execSync(`rm -f ${DATA_DIR}/images/document-${documentId}_*.png`, { stdio: 'pipe' })
       execSync(`rm -f ${DATA_DIR}/wordpos/document-${documentId}_*.json.gz`, { stdio: 'pipe' })
     } catch { /* ignore */ }

@@ -52,13 +52,17 @@ def special_pdf_preproc(s):
     return s
 
 
+def classify_language(filename):
+    """ISO 639-1 language from a "_xx" or "-xx" filename suffix (vsbericht-be-2008_en.pdf); German otherwise."""
+    match = re.search(r"[_-]([a-z]{2})$", Path(filename).stem.lower())
+    return match.group(1) if match else "de"
+
+
 def classify_document_type(filename):
     """Determine document_type from filename patterns."""
     stem = Path(filename).stem.lower()
     if "kurzfassung" in stem:
         return "kurzfassung"
-    if "_en" in stem or stem.endswith("-en"):
-        return "english"
     if "_parl" in stem or stem.endswith("-parl"):
         return "parlamentarisch"
     if "lagebild" in stem:
@@ -69,7 +73,7 @@ def classify_document_type(filename):
 
 
 def process_pdf(pdf_path, conn, document_type="jahresbericht", payload_id=None,
-                jurisdiction=None, year=None, title=None):
+                jurisdiction=None, year=None, title=None, language="de"):
     """Process a single PDF: extract text, generate images, store in DB.
 
     Args:
@@ -80,6 +84,7 @@ def process_pdf(pdf_path, conn, document_type="jahresbericht", payload_id=None,
         jurisdiction: Explicit jurisdiction (CMS mode). If None, parsed from filename.
         year: Explicit year (CMS mode). If None, parsed from filename.
         title: Explicit title (CMS mode). If None, auto-generated.
+        language: ISO 639-1 code of the report's language.
     """
     # Parse jurisdiction from filename if not provided
     if jurisdiction is None:
@@ -112,24 +117,38 @@ def process_pdf(pdf_path, conn, document_type="jahresbericht", payload_id=None,
 
     # Insert or update document row
     if payload_id is not None:
+        # An edition is replaced only on purpose: its pages, images and counts go with it.
+        cur.execute(
+            """SELECT file_url FROM document
+               WHERE jurisdiction = %s AND year = %s AND document_type = %s AND language = %s
+                 AND file_url <> %s""",
+            (jurisdiction, year, document_type, language, "/pdfs/" + pdf_path.name),
+        )
+        existing = cur.fetchone()
+        if existing:
+            raise ValueError(
+                f"{jurisdiction} {year} ({document_type}, {language}) exists already as "
+                f"{existing[0]}; remove that document before uploading a replacement"
+            )
         # CMS mode: upsert by payload_id
         cur.execute(
-            """INSERT INTO document (year, jurisdiction, title, file_url, num_pages, document_type, payload_id)
-               VALUES (%s, %s, %s, %s, NULL, %s, %s)
+            """INSERT INTO document (year, jurisdiction, title, file_url, num_pages, document_type, language, payload_id)
+               VALUES (%s, %s, %s, %s, NULL, %s, %s, %s)
                ON CONFLICT (file_url) DO UPDATE SET
                    document_type = EXCLUDED.document_type,
+                   language = EXCLUDED.language,
                    payload_id = EXCLUDED.payload_id
                RETURNING id""",
             (year, jurisdiction, title, "/pdfs/" + pdf_path.name,
-             document_type, payload_id),
+             document_type, language, payload_id),
         )
     else:
         cur.execute(
-            """INSERT INTO document (year, jurisdiction, title, file_url, num_pages, document_type)
-               VALUES (%s, %s, %s, %s, NULL, %s)
+            """INSERT INTO document (year, jurisdiction, title, file_url, num_pages, document_type, language)
+               VALUES (%s, %s, %s, %s, NULL, %s, %s)
                RETURNING id""",
             (year, jurisdiction, title, "/pdfs/" + pdf_path.name,
-             document_type),
+             document_type, language),
         )
     doc_id = cur.fetchone()[0]
     conn.commit()
@@ -290,6 +309,7 @@ def process_pending_from_payload(payload_url, api_key, conn):
                     pdf_dest, conn,
                     document_type=document_type,
                     payload_id=doc_id,
+                    language=doc["language"],
                 )
 
                 # Update Payload with results
@@ -323,7 +343,8 @@ def process_legacy(pattern, conn):
     for pdf_path in sorted(PDF_DIR.glob(pattern + ".pdf")):
         try:
             document_type = classify_document_type(pdf_path.name)
-            process_pdf(pdf_path, conn, document_type=document_type)
+            process_pdf(pdf_path, conn, document_type=document_type,
+                        language=classify_language(pdf_path.name))
         except Exception as e:
             print(f"{pdf_path.name}  error, already added?")
             print(e)

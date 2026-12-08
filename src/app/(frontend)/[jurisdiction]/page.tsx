@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getFilteredDocuments } from '@/lib/queries/documents'
 import { jurisdictions, slugToJurisdiction, jurisdictionToSlug } from '@/lib/jurisdictions'
-import { reportInfo, documentTypeLabels, latestReportYear } from '@/lib/report-info'
+import { reportInfo, latestReportYear } from '@/lib/report-info'
+import { MAIN_DOCUMENT_TYPE, PRIMARY_LANGUAGE, documentPath, variantLabel } from '@/lib/variants'
 
 export const revalidate = 86400
 
@@ -45,11 +46,11 @@ export default async function JurisdictionPage({
 
   const lastYear = latestReportYear()
   const noReportYears = new Set(reportInfo.noReports[jurisdiction] || [])
-  const availableYears = new Set(
-    documents.filter((d) => d.document_type === 'jahresbericht').map((d) => d.year)
-  )
+  const isMain = (d: (typeof documents)[number]) =>
+    d.document_type === MAIN_DOCUMENT_TYPE && d.language === PRIMARY_LANGUAGE
+  const availableYears = new Set(documents.filter(isMain).map((d) => d.year))
   const otherDocuments = documents
-    .filter((d) => d.document_type !== 'jahresbericht')
+    .filter((d) => !isMain(d))
     .sort((a, b) => b.year - a.year)
 
   return (
@@ -174,7 +175,8 @@ export default async function JurisdictionPage({
             </h2>
             <div className="space-y-4">
               {otherDocuments.map((doc) => {
-                const typeLabel = documentTypeLabels[doc.document_type] || doc.document_type
+                const variant = { documentType: doc.document_type, language: doc.language }
+                const href = documentPath(jurisdictionToSlug(jurisdiction), doc.year, variant)
                 return (
                   <article
                     key={doc.id}
@@ -184,7 +186,7 @@ export default async function JurisdictionPage({
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2 mb-2">
                           <span className="inline-block px-2.5 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-xs font-medium rounded-full">
-                            {typeLabel}
+                            {variantLabel(variant)}
                           </span>
                           <span className="text-sm text-gray-400 dark:text-gray-500">
                             {doc.year} &middot; {doc.num_pages} Seiten
@@ -192,7 +194,7 @@ export default async function JurisdictionPage({
                         </div>
                         <h3 className="text-lg font-bold">
                           <Link
-                            href={`/${jurisdictionToSlug(jurisdiction)}/${doc.year}`}
+                            href={href}
                             className="text-gray-900 dark:text-gray-100 hover:text-blue-700 dark:hover:text-blue-400 transition-colors"
                           >
                             {doc.title}
@@ -201,7 +203,7 @@ export default async function JurisdictionPage({
                       </div>
                       <div className="flex-shrink-0">
                         <Link
-                          href={`/${jurisdictionToSlug(jurisdiction)}/${doc.year}`}
+                          href={href}
                           className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors"
                         >
                           Ansehen

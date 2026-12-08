@@ -106,6 +106,7 @@ def process_document(document_id: int):
             jurisdiction=doc.get("jurisdiction", "Bund"),
             year=doc.get("year"),
             title=doc.get("title"),
+            language=doc["language"],
         )
         return {"status": "completed", "numPages": num_pages}
 

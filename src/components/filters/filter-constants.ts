@@ -10,8 +10,3 @@ export const documentTypeOptions = [
   { value: 'alle', label: 'Alle Typen' },
 ]
 
-/** Options for the Sprache filter on /berichte. */
-export const languageOptions = [
-  { value: 'de', label: 'Deutsch' },
-  { value: 'en', label: 'Englisch' },
-]

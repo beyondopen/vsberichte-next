@@ -46,10 +46,20 @@ test.describe('Berichte', () => {
     await expect(page.getByText('1995', { exact: true })).toHaveCount(0)
   })
 
-  test('language filter switches grid to list view', async ({ page }) => {
-    await page.goto('/berichte?language=en')
-    // Grid legend is gone in list view
+  test('a language filter lists the translations with a language badge', async ({ page }) => {
+    const res = await page.goto('/berichte?language=en')
+    expect(res?.status()).toBe(200)
     await expect(page.getByText('Fehlt uns noch')).toHaveCount(0)
+    await expect(page.getByLabel('Sprache')).toHaveValue('en')
+    const card = page.locator('article').filter({ hasText: 'Englisch' })
+    await expect(card).toHaveCount(1)
+    await expect(card.getByRole('link', { name: 'Ansehen' })).toHaveAttribute('href', '/bund/2023/en')
+  })
+
+  test('offers the languages of the corpus', async ({ page }) => {
+    await page.goto('/berichte')
+    const options = page.getByLabel('Sprache').locator('option')
+    await expect(options).toHaveText(['Alle Sprachen', 'Deutsch', 'Englisch'])
   })
 
   test('default shows Jahresbericht grid with year cells', async ({ page }) => {

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { searchDocumentPages, extractSearchTokens } from '@/lib/queries/search'
+import { documentPath, variantLabel } from '@/lib/variants'
 import { getHighlightBoxes } from '@/lib/wordpos'
 import {
   jurisdictions,
@@ -153,7 +154,9 @@ export default async function SuchePage({ searchParams }: SearchPageProps) {
           <section className="pb-16">
             <div className="max-w-6xl mx-auto px-6 space-y-6">
               {results.results.map((result) => {
-                const jurSlug = jurisdictionToSlug(result.jurisdiction)
+                const variant = { documentType: result.document_type, language: result.language }
+                const edition = variantLabel(variant)
+                const path = documentPath(jurisdictionToSlug(result.jurisdiction), result.year, variant)
                 return (
                   <article
                     key={result.id}
@@ -178,13 +181,19 @@ export default async function SuchePage({ searchParams }: SearchPageProps) {
                           <span className="text-sm text-gray-400 dark:text-gray-500">
                             &middot; Seite {result.page_number}
                           </span>
+                          {edition && (
+                            <span className="inline-block px-2.5 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-xs font-medium rounded-full">
+                              {edition}
+                            </span>
+                          )}
                         </div>
                         <h2 className="text-lg font-bold mb-3">
                           <Link
-                            href={`/${jurSlug}/${result.year}#${result.page_number}`}
+                            href={`${path}#${result.page_number}`}
                             className="text-gray-900 dark:text-gray-100 hover:text-blue-700 dark:hover:text-blue-400 transition-colors"
                           >
                             Verfassungsschutzbericht {result.jurisdiction} {result.year}
+                            {edition && ` – ${edition}`}
                           </Link>
                         </h2>
                         <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">

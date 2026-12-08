@@ -191,7 +191,10 @@ export interface Document {
   year: number;
   documentType:
     'jahresbericht' | 'kurzfassung' | 'lagebild' | 'broschuere' | 'kompendium' | 'flyer' | 'parlamentarisch';
-  language: 'de' | 'en';
+  /**
+   * Sprachcode nach ISO 639-1, z. B. de, en, tr
+   */
+  language: string;
   pdf: number | Media;
   /**
    * Wird automatisch bei der Verarbeitung gesetzt.

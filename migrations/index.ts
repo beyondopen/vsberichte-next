@@ -6,6 +6,9 @@ import * as migration_20261108_212732_payload_3_93 from './20261108_212732_paylo
 import * as migration_20261208_130931_import_news from './20261208_130931_import_news';
 import * as migration_20261208_142315_prefix_search from './20261208_142315_prefix_search';
 import * as migration_20261208_143652_import_pages from './20261208_143652_import_pages';
+import * as migration_20261208_145339_document_language from './20261208_145339_document_language';
+import * as migration_20261208_145857_document_language_code from './20261208_145857_document_language_code';
+import * as migration_20261208_151444_unique_edition from './20261208_151444_unique_edition';
 
 export const migrations = [
   {
@@ -47,5 +50,20 @@ export const migrations = [
     up: migration_20261208_143652_import_pages.up,
     down: migration_20261208_143652_import_pages.down,
     name: '20261208_143652_import_pages',
+  },
+  {
+    up: migration_20261208_145339_document_language.up,
+    down: migration_20261208_145339_document_language.down,
+    name: '20261208_145339_document_language',
+  },
+  {
+    up: migration_20261208_145857_document_language_code.up,
+    down: migration_20261208_145857_document_language_code.down,
+    name: '20261208_145857_document_language_code',
+  },
+  {
+    up: migration_20261208_151444_unique_edition.up,
+    down: migration_20261208_151444_unique_edition.down,
+    name: '20261208_151444_unique_edition'
   },
 ];

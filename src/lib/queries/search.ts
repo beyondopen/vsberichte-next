@@ -8,6 +8,8 @@ export interface SearchResult {
   file_url: string
   year: number
   jurisdiction: string
+  document_type: string
+  language: string
   doc_file_url: string
   snippets: string[]
   highlight_boxes: { x: number; y: number; w: number; h: number }[]
@@ -83,7 +85,7 @@ export async function searchDocumentPages(
     yearCounts[row.year] = parseInt(row.count, 10)
   }
 
-  // Get paginated results with snippets, ranked by ts_rank
+  // Get paginated results with snippets, ranked by cover density
   const searchParams = [...queryParams, perPage, offset]
   const limitIdx = paramIndex
   const offsetIdx = paramIndex + 1
@@ -96,11 +98,13 @@ export async function searchDocumentPages(
     file_url: string
     year: number
     jurisdiction: string
+    document_type: string
+    language: string
     doc_file_url: string
     headline: string
   }>(
     `SELECT dp.id, dp.document_id, dp.page_number, dp.content, dp.file_url,
-            d.year, d.jurisdiction, d.file_url as doc_file_url,
+            d.year, d.jurisdiction, d.document_type, d.language, d.file_url as doc_file_url,
             ts_headline('pg_catalog.german', dp.content,
               parse_websearch('pg_catalog.german', $1),
               'MaxFragments=10, MinWords=5, MaxWords=20, FragmentDelimiter=XXX.....XXX') as headline
@@ -120,6 +124,8 @@ export async function searchDocumentPages(
     file_url: row.file_url,
     year: row.year,
     jurisdiction: row.jurisdiction,
+    document_type: row.document_type,
+    language: row.language,
     doc_file_url: row.doc_file_url,
     snippets: parseSnippets(row.headline),
     highlight_boxes: [],

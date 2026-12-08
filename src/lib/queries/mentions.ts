@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache'
 
 import pool from '@/lib/db'
 import { reportInfo } from '@/lib/report-info'
+import { MAIN_REPORT_SQL } from '@/lib/variants'
 
 export interface MentionsParams {
   jurisdiction?: string | null
@@ -33,17 +34,18 @@ export const getMentions = unstable_cache(
   let maxYear = paramMaxYear
 
   if (minYear == null) {
-    const result = await pool.query<{ min: number }>('SELECT MIN(year) as min FROM document')
+    const result = await pool.query<{ min: number }>(`SELECT MIN(d.year) as min FROM document d WHERE ${MAIN_REPORT_SQL}`)
     minYear = result.rows[0]?.min ?? 1968
   }
   if (maxYear == null) {
-    const result = await pool.query<{ max: number }>('SELECT MAX(year) as max FROM document')
+    const result = await pool.query<{ max: number }>(`SELECT MAX(d.year) as max FROM document d WHERE ${MAIN_REPORT_SQL}`)
     maxYear = result.rows[0]?.max ?? new Date().getFullYear()
   }
 
   // Build WHERE conditions
   const conditions: string[] = [
     `dp.search_vector @@ parse_websearch('pg_catalog.german', $1)`,
+    MAIN_REPORT_SQL,
   ]
   const queryParams: (string | number)[] = [query]
   let paramIndex = 2
@@ -78,7 +80,7 @@ export const getMentions = unstable_cache(
 
   // Get all documents to know which reports we have
   const docsResult = await pool.query<{ jurisdiction: string; year: number }>(
-    'SELECT jurisdiction, year FROM document'
+    `SELECT d.jurisdiction, d.year FROM document d WHERE ${MAIN_REPORT_SQL}`
   )
   const existingDocs = new Set(docsResult.rows.map(r => `${r.jurisdiction}:${r.year}`))
 

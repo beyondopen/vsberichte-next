@@ -10,6 +10,7 @@ import {
   getWordCount,
   getFilteredDocuments,
   getRelatedYears,
+  getLanguages,
 } from '@/lib/queries/documents'
 
 describe('documents queries (integration)', () => {
@@ -60,6 +61,15 @@ describe('documents queries (integration)', () => {
     } finally {
       await pool.query('DELETE FROM document WHERE year = $1', [year])
     }
+  })
+
+  it('filters by language and lists the languages of the corpus', async () => {
+    expect(await getLanguages()).toEqual(['de', 'en'])
+    const english = await getFilteredDocuments({ language: 'en' })
+    expect(english.map((d) => d.file_url)).toEqual(['/pdfs/vsbericht-bfv-seed-2023_en.pdf'])
+    const german = await getFilteredDocuments({ language: 'de' })
+    expect(german.length).toBeGreaterThan(0)
+    expect(german.every((d) => d.language === 'de')).toBe(true)
   })
 
   it('getDocument returns null for nonexistent document', async () => {

@@ -103,11 +103,6 @@ export const documentTypeLabels: Record<string, string> = {
   parlamentarisch: 'Parlamentarische Fassung',
 }
 
-export const languageLabels: Record<string, string> = {
-  de: 'Deutsch',
-  en: 'Englisch',
-}
-
 /** A report covers one calendar year and appears during the following year. */
 export function latestReportYear(now: Date = new Date()): number {
   return now.getFullYear() - 1

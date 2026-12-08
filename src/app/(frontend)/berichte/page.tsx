@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { getIndex, getFilteredDocuments, getYearBounds } from '@/lib/queries/documents'
+import { getIndex, getFilteredDocuments, getYearBounds, getLanguages } from '@/lib/queries/documents'
+import { PRIMARY_LANGUAGE, documentPath, languageName } from '@/lib/variants'
 import { reportInfo, documentTypeLabels, latestReportYear } from '@/lib/report-info'
 import {
   jurisdictions,
@@ -12,7 +13,7 @@ import { FilterSubmit } from '@/components/filters/FilterBar'
 import SelectFilter from '@/components/filters/SelectFilter'
 import MultiSelectFilter from '@/components/filters/MultiSelectFilter'
 import YearRangeFilter from '@/components/filters/YearRangeFilter'
-import { documentTypeOptions, languageOptions } from '@/components/filters/filter-constants'
+import { documentTypeOptions } from '@/components/filters/filter-constants'
 
 export const dynamic = 'force-dynamic'
 
@@ -59,9 +60,12 @@ export default async function BerichtePage({ searchParams }: BerichtePageProps) 
   const minYear = minYearStr ? parseInt(minYearStr, 10) : undefined
   const maxYear = maxYearStr ? parseInt(maxYearStr, 10) : undefined
 
-  // The grid only makes sense for German Jahresberichte; a language
+  // The grid only makes sense for Jahresberichte of all languages; a language
   // filter switches to the (fully filterable) list view.
   const showGrid = type === 'jahresbericht' && !languageFilter
+  const languages = await getLanguages()
+  const languageCodes = languageFilter && !languages.includes(languageFilter) ? [...languages, languageFilter] : languages
+  const languageOptions = languageCodes.map((code) => ({ value: code, label: languageName(code) }))
 
   // For the grid view, use getIndex filtered by type
   // For list view, use getFilteredDocuments
@@ -149,14 +153,16 @@ export default async function BerichtePage({ searchParams }: BerichtePageProps) 
                 options={documentTypeOptions}
                 defaultValue={type}
               />
-              <SelectFilter
-                id="filter-language"
-                name="language"
-                label="Sprache"
-                allLabel="Alle Sprachen"
-                options={languageOptions}
-                defaultValue={languageFilter}
-              />
+              {(languages.length > 1 || languageFilter) && (
+                <SelectFilter
+                  id="filter-language"
+                  name="language"
+                  label="Sprache"
+                  allLabel="Alle Sprachen"
+                  options={languageOptions}
+                  defaultValue={languageFilter}
+                />
+              )}
               <MultiSelectFilter
                 id="filter-jurisdiction"
                 name="jurisdiction"
@@ -297,6 +303,8 @@ export default async function BerichtePage({ searchParams }: BerichtePageProps) 
                     'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'
                   const typeLabel =
                     documentTypeLabels[doc.document_type] || doc.document_type
+                  const href = documentPath(slug, doc.year, { documentType: doc.document_type, language: doc.language })
+                  const language = doc.language === PRIMARY_LANGUAGE ? '' : languageName(doc.language)
 
                   return (
                     <article
@@ -311,6 +319,11 @@ export default async function BerichtePage({ searchParams }: BerichtePageProps) 
                             >
                               {typeLabel}
                             </span>
+                            {language && (
+                              <span className="inline-block px-2.5 py-0.5 text-xs font-medium rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                                {language}
+                              </span>
+                            )}
                             <span className="text-sm text-gray-500 dark:text-gray-400">
                               {doc.jurisdiction}
                             </span>
@@ -323,7 +336,7 @@ export default async function BerichtePage({ searchParams }: BerichtePageProps) 
                           </div>
                           <h2 className="text-lg font-bold">
                             <Link
-                              href={`/${slug}/${doc.year}`}
+                              href={href}
                               className="text-gray-900 dark:text-gray-100 hover:text-blue-700 dark:hover:text-blue-400 transition-colors"
                             >
                               {doc.title}
@@ -332,7 +345,7 @@ export default async function BerichtePage({ searchParams }: BerichtePageProps) 
                         </div>
                         <div className="flex-shrink-0">
                           <Link
-                            href={`/${slug}/${doc.year}`}
+                            href={href}
                             className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors"
                           >
                             Ansehen
