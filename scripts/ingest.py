@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 import re
+import sys
 import tempfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -25,6 +26,7 @@ import psycopg2
 
 from generate_images import convert_pdf_to_images, save_page_image
 from extract_wordpos import extract_word_positions
+from compare_states import store_for_document
 from filenames import parse_filename, read_sidecar
 
 DATABASE_URL = os.environ.get(
@@ -71,6 +73,8 @@ def process_pdf(pdf_path, conn, document_type="jahresbericht", payload_id=None,
         revision_date: Date of an earlier state; None for the current one.
         revision_note, source_url: Why an earlier state differs, and where the file was found.
         sources: Evidence for the change (see filenames.check_sources).
+
+    Returns the page count and a warning when the comparison with earlier states failed.
     """
     if not jurisdiction or not year:
         raise ValueError(f"{pdf_path.name}: jurisdiction and year are required")
@@ -179,7 +183,17 @@ def process_pdf(pdf_path, conn, document_type="jahresbericht", payload_id=None,
     # Extract word positions
     extract_word_positions(pdf_path, DATA_DIR / "wordpos", image_stem)
 
-    return num_pages
+    # Earlier states show what changed against the current document. The document
+    # itself is complete here, so a failure becomes a warning for the caller.
+    warning = None
+    try:
+        store_for_document(conn, DATA_DIR, doc_id)
+    except Exception as e:
+        conn.rollback()
+        warning = f"comparison with earlier states failed: {e}; retry: python compare_states.py --store --all"
+        print(f"{pdf_path.name}  {warning}", file=sys.stderr)
+
+    return num_pages, warning
 
 
 # ---------------------------------------------------------------------------
@@ -276,7 +290,7 @@ def process_pending_from_payload(payload_url, api_key, conn):
 
             try:
                 document_type = doc.get("documentType", "jahresbericht")
-                num_pages = process_pdf(
+                num_pages, warning = process_pdf(
                     pdf_dest, conn,
                     document_type=document_type,
                     payload_id=doc_id,
@@ -290,6 +304,7 @@ def process_pending_from_payload(payload_url, api_key, conn):
                 payload_api(payload_url, api_key, "PATCH", f"/cms/documents/{doc_id}", json={
                     "numPages": num_pages,
                     "processingStatus": "completed",
+                    "processingError": warning,
                 })
                 print(f"  Completed: {num_pages} pages")
 
@@ -313,8 +328,11 @@ def process_pending_from_payload(payload_url, api_key, conn):
 # ---------------------------------------------------------------------------
 
 def process_legacy(pattern, conn):
-    """Process PDFs matching a glob pattern using filename-based metadata; returns the failed file names."""
-    failed = []
+    """Process PDFs matching a glob pattern using filename-based metadata.
+
+    Returns the failed file names and the warnings of files that were ingested.
+    """
+    failed, warnings = [], []
     paths = sorted(PDF_DIR.glob(pattern + ".pdf"))
     if not paths:
         print(f"No PDFs match '{pattern}'")
@@ -325,12 +343,14 @@ def process_legacy(pattern, conn):
             sidecar = read_sidecar(pdf_path, meta)
             if sidecar is None:
                 raise ValueError("publish is false, but pdfs/ is served and archived: move the file out")
-            process_pdf(pdf_path, conn, **meta, **sidecar)
+            _, warning = process_pdf(pdf_path, conn, **meta, **sidecar)
+            if warning:
+                warnings.append(f"{pdf_path.name}: {warning}")
         except Exception as e:
             print(f"{pdf_path.name}  error: {e}")
             conn.rollback()
             failed.append(pdf_path.name)
-    return failed
+    return failed, warnings
 
 
 # ---------------------------------------------------------------------------
@@ -370,10 +390,10 @@ def main():
     if args.pattern:
         # Legacy mode: process PDFs by glob pattern
         print(f"Legacy mode: processing PDFs matching '{args.pattern}'")
-        failed = process_legacy(args.pattern, conn)
-        if failed:
+        failed, warnings = process_legacy(args.pattern, conn)
+        if failed or warnings:
             conn.close()
-            raise SystemExit(f"Failed: {', '.join(failed)}")
+            raise SystemExit("\n".join([f"Failed: {', '.join(failed)}"] * bool(failed) + warnings))
     elif args.process_pending:
         # CMS mode: process pending documents from Payload
         if not args.payload_api_key:

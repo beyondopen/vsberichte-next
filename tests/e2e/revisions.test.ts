@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { copyFileSync, rmSync } from 'fs'
+import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { Pool } from 'pg'
@@ -14,6 +14,41 @@ const IMAGE = '/images/e2e-bund-2023--stand-2023-06-01_0.jpg'
 const ORPHAN = '/pdfs/e2e-bund-2022-kurzfassung--stand-2022-05-01.pdf'
 const ORPHAN_IMAGE = '/images/e2e-bund-2022-kurzfassung--stand-2022-05-01_0.jpg'
 const DATA_DIR = process.env.DATA_DIR || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../data')
+const COMPARISON = path.join(DATA_DIR, 'comparisons/e2e-bund-2023--stand-2023-06-01.json')
+
+/** A stored comparison as scripts/compare_states.py writes it, between the fixture and the seed report. */
+async function writeComparison(currentId?: number) {
+  const ids = await pool.query<{ file_url: string; id: number }>(
+    `SELECT file_url, id FROM document WHERE file_url = ANY($1)`,
+    [[FILE, '/pdfs/vsbericht-bfv-seed-2023.pdf']]
+  )
+  const id = (url: string) => ids.rows.find((r) => r.file_url === url)!.id
+  mkdirSync(path.dirname(COMPARISON), { recursive: true })
+  writeFileSync(
+    COMPARISON,
+    JSON.stringify({
+      earlier_id: id(FILE),
+      current_id: currentId ?? id('/pdfs/vsbericht-bfv-seed-2023.pdf'),
+      passage_words_removed: 400,
+      passage_words_added: 14,
+      small_edits: 7,
+      blocks: [
+        {
+          first_pages: [1, 1],
+          second_pages: [1, 1],
+          removed: { words: 400, text: 'Kapitel über eine später gestrichene Gruppe' },
+          added: { words: 0, text: '' },
+        },
+        {
+          first_pages: [1, 1],
+          second_pages: [1, 1],
+          removed: { words: 0, text: '' },
+          added: { words: 14, text: 'Ergänzte Fußnote zum Beschluss des Gerichts über die Nennung der Gruppe im Bericht.' },
+        },
+      ],
+    })
+  )
+}
 
 async function removeFixtures() {
   await pool.query(`DELETE FROM document_page WHERE document_id IN (SELECT id FROM document WHERE file_url = ANY($1))`, [[FILE, ORPHAN]])
@@ -46,6 +81,7 @@ test.describe('earlier states of a report', () => {
     await removeFixtures()
     await addRevision(2023, 'jahresbericht', FILE, IMAGE, '2023-06-01', 'Vorabfassung mit einem später entfernten Kapitel.', SOURCES)
     await addRevision(2022, 'kurzfassung', ORPHAN, ORPHAN_IMAGE, '2022-05-01', 'Vorabfassung.')
+    await writeComparison()
   })
 
   test.afterAll(async () => {
@@ -53,6 +89,7 @@ test.describe('earlier states of a report', () => {
     await pool.end()
     rmSync(path.join(DATA_DIR, IMAGE), { force: true })
     rmSync(path.join(DATA_DIR, ORPHAN_IMAGE), { force: true })
+    rmSync(COMPARISON, { force: true })
   })
 
   test('an earlier state without a current edition in the archive says so and links nowhere', async ({ page }) => {
@@ -88,6 +125,24 @@ test.describe('earlier states of a report', () => {
     await expect(page.getByRole('link', { name: 'Fassung vom 01.06.2023' })).toHaveAttribute('aria-current', 'page')
     await note.getByRole('link', { name: 'Zur aktuellen Fassung' }).click()
     await expect(page).toHaveURL('/bund/2023')
+  })
+
+  test('an earlier state lists the passages that differ from the current one', async ({ page }) => {
+    await page.goto('/bund/2023/stand/2023-06-01')
+    const changes = page.getByRole('region', { name: 'Änderungen gegenüber der aktuellen Fassung' })
+    await expect(changes).toContainText('2 Passagen geändert: 400 Wörter nur in dieser Fassung, 14 Wörter nur in der aktuellen.')
+    await expect(changes).toContainText('Kapitel über eine später gestrichene Gruppe … (400 Wörter insgesamt)')
+    await expect(changes.getByText('Nur in der aktuellen Fassung')).toBeVisible()
+    await expect(changes.getByRole('link', { name: 'Seite 1 der aktuellen Fassung' }).first()).toHaveAttribute('href', '/bund/2023#1')
+    await expect(changes.getByRole('link', { name: 'Seite 1 dieser Fassung' }).first()).toHaveAttribute('href', '#1')
+  })
+
+  test('a comparison made against another current document is not shown', async ({ page }) => {
+    await writeComparison(-1)
+    await page.goto('/bund/2023/stand/2023-06-01')
+    const changes = page.getByRole('region', { name: 'Änderungen gegenüber der aktuellen Fassung' })
+    await expect(changes).toHaveText(/Der Textvergleich mit der aktuellen Fassung liegt noch nicht vor\./)
+    await writeComparison()
   })
 
   test('unknown or invalid days are not found', async ({ page }) => {

@@ -99,7 +99,7 @@ def process_document(document_id: int):
     # 4. Process the PDF
     conn = get_db_conn()
     try:
-        num_pages = process_pdf(
+        num_pages, warning = process_pdf(
             pdf_dest, conn,
             document_type=doc.get("documentType", "jahresbericht"),
             payload_id=document_id,
@@ -108,7 +108,7 @@ def process_document(document_id: int):
             title=doc.get("title"),
             language=doc["language"],
         )
-        return {"status": "completed", "numPages": num_pages}
+        return {"status": "completed", "numPages": num_pages, "warning": warning}
 
     except Exception as e:
         conn.rollback()

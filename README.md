@@ -26,6 +26,7 @@ only the CMS collections.
 | `pdfs/` | the reports, named `vsbericht-<state>-<year>.pdf`, federal reports without a state code |
 | `images/` | one PNG per page, `<pdf stem>_<page index>.png` |
 | `wordpos/` | word positions per page for search highlighting, gzipped JSON |
+| `comparisons/` | text comparison of each earlier state with its current document, JSON |
 | `zips/` | archives of all PDFs and all texts for download |
 
 `scripts/filenames.py` reads all metadata from the file name and refuses
@@ -158,6 +159,14 @@ earlier states next to the current one.
 - `scripts/compare_states.py earlier.pdf later.pdf [--blocks]` diffs the text
   of two files. Removed or added passages of 12 words and more mark a real
   change; many small edits alone mostly mean a different text layer (OCR).
+- The page of an earlier state lists these passages with their pages in both
+  states. Ingestion writes the comparison to `comparisons/<stem>.json` for every
+  earlier state the new document belongs to; `python compare_states.py --store
+  --all` (or `--store <stem> …`) rebuilds them. A comparison names the ids of
+  both documents, so one made against a replaced current document is not shown.
+  A file whose pages are more than 15 % without text gets no comparison. Upload
+  only files with a text layer (OCR, as for `pdfs/`): scanned pages without one
+  in an otherwise readable file show up as changed passages.
 - When the authority replaces a report with a newer file, the file in the
   archive becomes an earlier state: put its sidecar into `pdfs/`, run
   `python demote.py vsbericht-2024 2025-06-10` (dry run, then `--apply`),

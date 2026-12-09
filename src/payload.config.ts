@@ -77,6 +77,7 @@ export default buildConfig({
               data: {
                 processingStatus: 'completed',
                 numPages: result.numPages,
+                processingError: result.warning ?? null,
               },
             })
 

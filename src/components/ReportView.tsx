@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { getDocument, getDocumentPages, getWordCount, getRelatedYears, getEditions, getRevisions, type Document, type Source } from '@/lib/queries/documents'
 import { jurisdictionToSlug } from '@/lib/jurisdictions'
+import { getComparison } from '@/lib/comparison'
+import RevisionChanges from '@/components/RevisionChanges'
 import { documentTypeLabels } from '@/lib/report-info'
 import { documentKey, documentPath, formatRevisionDate, languageName, revisionPath, variantLabel, variantSlug } from '@/lib/variants'
 import { PageImage } from '@/components/PageImage'
@@ -30,6 +32,7 @@ export default async function ReportView({ doc }: { doc: Document }) {
     doc.revision_date ? getDocument(jurisdiction, year, variant) : doc,
   ])
 
+  const comparison = doc.revision_date && current ? await getComparison(doc.file_url, doc.id, current.id) : null
   const jurSlug = jurisdictionToSlug(jurisdiction)
   const currentPath = documentPath(jurSlug, year, variant)
   const outdated = doc.revision_date
@@ -258,6 +261,12 @@ export default async function ReportView({ doc }: { doc: Document }) {
           </div>
         </div>
       </section>
+
+      {outdated && current && (
+        <div className="max-w-6xl mx-auto px-6">
+          <RevisionChanges comparison={comparison} currentPath={currentPath} />
+        </div>
+      )}
 
       {/* Page Images */}
       <section className="pb-16">

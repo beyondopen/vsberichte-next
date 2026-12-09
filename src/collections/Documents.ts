@@ -96,7 +96,7 @@ export const Documents: CollectionConfig = {
       type: 'textarea',
       admin: {
         readOnly: true,
-        condition: (data) => data?.processingStatus === 'error',
+        condition: (data) => data?.processingStatus === 'error' || Boolean(data?.processingError),
       },
     },
   ],
