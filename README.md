@@ -66,6 +66,9 @@ report lists, figures and analysis. Publications are listed on
 includes them, and earlier states, only when the visitor ticks the box.
 The slug `stand` is reserved for the earlier-state route.
 
+The [publication source list](docs/publication-sources.md) records the first
+review set, including joint editions and file quality issues.
+
 Each state, year, type, language, slug and state date exists once; the
 database rejects a second document for it, and an upload through the
 Payload admin for an existing edition ends with an error naming the
