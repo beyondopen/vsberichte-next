@@ -13,6 +13,14 @@ describe('stats queries (integration)', () => {
     expect(typeof data).toBe('object')
   })
 
+  it('shows zero mentions in held years but omits missing and out-of-range years', async () => {
+    const [, data] = await getTermStats('Telegram', { jurisdictions: ['Bund'], minYear: 2020, maxYear: 2022 })
+    expect(data).toEqual({ 2022: 0 })
+    const [, nsu] = await getTermStats('NSU', { jurisdictions: ['Bund'], minYear: 2023, maxYear: 2023 })
+    expect(Object.keys(nsu)).toEqual(['2023'])
+    expect(nsu[2023]).toBeGreaterThan(0)
+  })
+
   it('getTermStats data has year keys', async () => {
     const [, data] = await getTermStats('NSU')
     const years = Object.keys(data).map(Number)

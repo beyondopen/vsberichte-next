@@ -14,6 +14,21 @@ import {
 } from '@/lib/queries/documents'
 
 describe('documents queries (integration)', () => {
+  it('keeps archive years, page totals and covers within the report grid cutoff', async () => {
+    // At the end of 2023 the 2022 report fits, but the 2023 reports do not.
+    const { index, total } = await getIndex('jahresbericht', 2022)
+    expect(index.find(j => j.jurisdiction === 'Bund')?.years).toEqual([2022])
+    expect(total).toBe(3)
+    const { rows } = await pool.query<{ pages: string }>(
+      `SELECT SUM(num_pages) AS pages FROM document
+       WHERE year <= 2022 AND document_type = 'jahresbericht' AND language = 'de'
+         AND slug = '' AND revision_date IS NULL`
+    )
+    expect(await getMainReportPageCount(2022)).toBe(Number(rows[0].pages))
+    expect((await getCoverImages(100, 2022)).map(c => c.year).sort()).toEqual([2020, 2021, 2022])
+    expect((await getIndex('jahresbericht')).total).toBeGreaterThan(total)
+  })
+
   it('getMainReportPageCount sums the pages of main reports only', async () => {
     const { rows } = await pool.query<{ main: string; all: string }>(
       `SELECT SUM(num_pages) FILTER (WHERE document_type = 'jahresbericht' AND language = 'de') AS main,

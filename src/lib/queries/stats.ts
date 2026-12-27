@@ -112,24 +112,17 @@ export const getTermStats = unstable_cache(
     yearCounts[row.year] = (yearCounts[row.year] || 0) + count
   }
 
-  // Normalize by year totals over the same jurisdiction slice (pooled
-  // relative frequency: the selection is treated as one combined corpus)
+  // Zero means no matches in a covered year. Years without a denominator stay absent.
   const yearTotals = await getYearTotals(jurisdictions)
+  const frequencies: Record<number, number> = {}
   for (const [year, total] of Object.entries(yearTotals)) {
-    const y = parseInt(year, 10)
-    if (yearCounts[y] !== undefined) {
-      yearCounts[y] /= total
-    }
+    const y = Number(year)
+    if (total <= 0 || (minYear != null && y < minYear) || (maxYear != null && y > maxYear)) continue
+    const excludeEarlyNsu = query.toLowerCase() === 'nsu' && y < 2009
+    frequencies[y] = excludeEarlyNsu ? 0 : (yearCounts[y] ?? 0) / total
   }
 
-  // Special case: NSU was not a term before 2009
-  if (query.toLowerCase() === 'nsu') {
-    for (let y = TRENDS_MIN_YEAR; y < 2009; y++) {
-      yearCounts[y] = 0
-    }
-  }
-
-  return [query, yearCounts]
+  return [query, frequencies]
   },
   ['term-stats'],
   { revalidate: 3600, tags: ['corpus'] }

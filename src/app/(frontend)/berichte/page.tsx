@@ -76,10 +76,10 @@ export default async function BerichtePage({ searchParams }: BerichtePageProps) 
   const languageCodes = languageFilter && !languages.includes(languageFilter) ? [...languages, languageFilter] : languages
   const languageOptions = languageCodes.map((code) => ({ value: code, label: languageName(code) }))
 
-  // For the grid view, use getIndex filtered by type
+  const lastYear = latestReportYear()
   // For list view, use getFilteredDocuments
   const { index, total } = showGrid
-    ? await getIndex(type)
+    ? await getIndex(type, lastYear)
     : { index: [], total: 0 }
 
   const filteredDocuments = !showGrid
@@ -92,7 +92,6 @@ export default async function BerichtePage({ searchParams }: BerichtePageProps) 
       })
     : []
 
-  const lastYear = latestReportYear()
   const yearBounds = await getYearBounds()
 
   // Build a lookup map: jurisdiction -> Set of available years (for grid)

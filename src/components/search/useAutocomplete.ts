@@ -46,26 +46,24 @@ export function useAutocomplete({
 
   const optionId = useCallback((i: number) => `${listId}-option-${i}`, [listId])
 
+  const cancelPending = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current)
+    abortRef.current?.abort()
+  }, [])
+
   const close = useCallback(() => {
+    cancelPending()
     setOpen(false)
     setActiveIndex(-1)
-  }, [])
+  }, [cancelPending])
 
   /** Debounced suggestion fetch for the current input text. */
   const query = useCallback(
     (q: string) => {
-      if (timer.current) clearTimeout(timer.current)
-      if (q.trim().length < minChars) {
-        abortRef.current?.abort()
-        setSuggestions([])
-        setOpen(false)
-        setActiveIndex(-1)
-        return
-      }
+      close()
+      setSuggestions([])
+      if (q.trim().length < minChars) return
       timer.current = setTimeout(async () => {
-        // Abort the previous in-flight fetch so a slow early response
-        // can't overwrite a newer one.
-        abortRef.current?.abort()
         const controller = new AbortController()
         abortRef.current = controller
         try {
@@ -74,6 +72,7 @@ export function useAutocomplete({
           })
           if (!res.ok) return
           const data: string[] = await res.json()
+          if (controller.signal.aborted) return
           setSuggestions(data)
           setOpen(data.length > 0)
           setActiveIndex(-1)
@@ -82,15 +81,15 @@ export function useAutocomplete({
         }
       }, debounceMs)
     },
-    [minChars, debounceMs]
+    [close, minChars, debounceMs]
   )
 
   useEffect(() => {
-    return () => {
-      if (timer.current) clearTimeout(timer.current)
-      abortRef.current?.abort()
-    }
-  }, [])
+    // Typing before hydration fires no React input event.
+    const input = wrapperRef.current?.querySelector('input:focus')
+    if (input instanceof HTMLInputElement && input.value) query(input.value)
+    return cancelPending
+  }, [cancelPending, query, wrapperRef])
 
   // Close on outside click (mousedown, so option onMouseDown still wins)
   useEffect(() => {
@@ -140,6 +139,7 @@ export function useAutocomplete({
       open && activeIndex >= 0 ? optionId(activeIndex) : undefined,
     autoComplete: 'off' as const,
     onInput: (e: React.FormEvent<HTMLInputElement>) => query(e.currentTarget.value),
+    onBlur: close,
     onFocus: () => {
       if (suggestions.length > 0) setOpen(true)
     },

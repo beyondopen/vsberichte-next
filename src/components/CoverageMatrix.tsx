@@ -52,7 +52,7 @@ export default function CoverageMatrix({ index, minYear, maxYear }: CoverageMatr
 
   return (
     <div>
-      <ul className="space-y-1">
+      <ul className="space-y-0.5">
         {index.map(({ jurisdiction, years: held }) => {
           const covered = coveredYears(jurisdiction, held)
           const present = new Set(covered)
@@ -68,7 +68,7 @@ export default function CoverageMatrix({ index, minYear, maxYear }: CoverageMatr
             <li key={jurisdiction}>
               <Link
                 href={`/berichte#${jurisdiction.toLowerCase()}`}
-                className="group flex items-center gap-3 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                className="group flex min-h-6 items-center gap-3 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
               >
                 <span className="sr-only">
                   {label === jurisdiction ? label : `${label}, ${jurisdiction}`}: {held.length} Berichte{range}
@@ -76,15 +76,16 @@ export default function CoverageMatrix({ index, minYear, maxYear }: CoverageMatr
                 </span>
                 <span
                   aria-hidden="true"
-                  className="w-10 shrink-0 text-xs font-medium tabular-nums text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white"
+                  className="w-10 sm:w-44 shrink-0 text-xs font-medium tabular-nums text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white"
                 >
-                  {label}
+                  <span className="sm:hidden">{label}</span>
+                  <span className="hidden sm:inline">{jurisdiction}</span>
                 </span>
                 <span aria-hidden="true" className="flex flex-1 gap-px">
                   {years.map((year) => (
                     <span
                       key={year}
-                      className={`h-3 min-w-0 flex-1 ${
+                      className={`h-3.5 min-w-0 flex-1 ${
                         present.has(year)
                           ? PRESENT
                           : year < firstYear
@@ -108,7 +109,7 @@ export default function CoverageMatrix({ index, minYear, maxYear }: CoverageMatr
         })}
       </ul>
       <div aria-hidden="true" className="mt-2 flex items-center gap-3">
-        <span className="w-10 shrink-0" />
+        <span className="w-10 sm:w-44 shrink-0" />
         <span className="relative h-4 flex-1 text-xs tabular-nums text-gray-600 dark:text-gray-400">
           {decades.map((year) => (
             <span

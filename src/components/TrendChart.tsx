@@ -4,7 +4,7 @@ import { useMemo, useRef, useState, useCallback } from 'react'
 import ReactEChartsCore from 'echarts-for-react/lib/core'
 import echarts from '@/lib/echarts'
 import { useDarkMode } from '@/lib/useDarkMode'
-import { PER_WORDS, PER_WORDS_LABEL, formatPerWords } from '@/lib/frequency'
+import { PER_WORDS, PER_WORDS_LABEL, formatPerWords, trendAxis } from '@/lib/frequency'
 
 interface TrendChartProps {
   statsData: [string, Record<number, number>][]
@@ -18,14 +18,9 @@ export default function TrendChart({ statsData, terms }: TrendChartProps) {
   const themeName = isDark ? 'vsb-dark' : 'vsb-light'
 
   const { years, option } = useMemo(() => {
-    const yearSet = new Set<number>()
-    for (const [, yearData] of statsData) {
-      for (const y of Object.keys(yearData)) yearSet.add(parseInt(y, 10))
-    }
-    const sortedYears = Array.from(yearSet).sort((a, b) => a - b)
-
+    const { years, axis, series } = trendAxis(statsData)
     return {
-      years: sortedYears,
+      years,
       option: {
         grid: { left: 8, right: 16, top: 16, bottom: 40, containLabel: true },
         tooltip: {
@@ -38,7 +33,7 @@ export default function TrendChart({ statsData, terms }: TrendChartProps) {
         },
         xAxis: {
           type: 'category' as const,
-          data: sortedYears.map(String),
+          data: axis.map(String),
           boundaryGap: false,
           name: 'Jahr',
           nameLocation: 'center' as const,
@@ -62,8 +57,7 @@ export default function TrendChart({ statsData, terms }: TrendChartProps) {
           type: 'line' as const,
           smooth: false,
           lineStyle: { width: 3 },
-          showSymbol: false,
-          data: sortedYears.map((y) => (yearData[y] ?? 0) * PER_WORDS),
+          ...series(yearData),
         })),
       },
     }

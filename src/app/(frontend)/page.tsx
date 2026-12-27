@@ -1,51 +1,31 @@
 import Link from "next/link";
 import Image from "next/image";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import SearchForm from "@/components/SearchForm";
 import HomepageChart from "@/components/HomepageChart";
 import CoverageMatrix from "@/components/CoverageMatrix";
-import { reportInfo } from "@/lib/report-info";
+import { latestReportYear, reportInfo } from "@/lib/report-info";
 import LegacyHashRedirect from "@/components/LegacyHashRedirect";
 import { getIndex, getMainReportPageCount, getCoverImages } from "@/lib/queries/documents";
+import Testimonials from "@/components/Testimonials";
+import ReportCovers from "@/components/ReportCovers";
 import { MAIN_DOCUMENT_TYPE } from "@/lib/variants";
 
 const numberFormat = new Intl.NumberFormat("de-DE");
 
-/** Title pages in the opener: two rows more than fill the widest grid. */
-const COVER_COUNT = 60;
+const COVER_COUNT = 24;
 
 const examples = [
   { q: "NSU", label: "NSU" },
   { q: "Reichsbürger", label: "Reichsbürger" },
-  { q: "Querdenk", label: "Querdenk" },
   { q: '"Letzte Generation"', label: "\u201eLetzte Generation\u201c" },
 ];
 
 const charts = [
-  { title: "Rechts- und Linksextremismus", queries: ["rechtsextrem", "linksextrem"] },
-  { title: "RAF und NSU", queries: ["raf", "nsu"] },
-  { title: "Islamismus und Salafismus", queries: ["islamismus", "salafismus"] },
-  { title: "Internet und Cyber", queries: ["internet", "cyber"] },
-];
-
-const routes = [
-  {
-    href: "/suche",
-    title: "Suchen",
-    text: "Volltext über alle Seiten, mit Trefferstellen auf dem Original. Ein Begriff findet auch Zusammensetzungen; Phrasen stehen in Anführungszeichen, Alternativen werden mit OR verbunden.",
-    cta: "Zur Suche",
-  },
-  {
-    href: "/analyse",
-    title: "Vergleichen",
-    text: "Wie oft ein Begriff in welchem Jahr und in welchem Land vorkommt, bezogen auf die Textmenge, als Verlauf und als Karte.",
-    cta: "Zur Analyse",
-  },
-  {
-    href: "/berichte",
-    title: "Blättern",
-    text: "Jeder Bericht als Seitenansicht, PDF und Text, sortiert nach Behörde und Jahr, mit Kurzfassungen und Übersetzungen.",
-    cta: "Zu den Berichten",
-  },
+  { title: "Facebook oder Telegram?", queries: ["Facebook", "Telegram"], minYear: 2015, compare: [2020, 2021] },
+  { title: "Wie oft geht es um Sabotage und Desinformation?", queries: ["Sabotage", "Desinformation"], minYear: 2015, compare: [2020, 2025] },
+  { title: "Wann häufen sich die Nennungen von Reichsbürgern?", queries: ["Reichsbürger", "Selbstverwalter"], minYear: 2010, compare: [2015, 2016] },
+  { title: "Rechts- und Linksextremismus im Zeitvergleich", queries: ["rechtsextrem", "linksextrem"], minYear: 1993, compare: [2015, 2025] },
 ];
 
 const downloads = [
@@ -69,15 +49,15 @@ const partners = [
 ];
 
 const linkClass =
-  "font-medium text-blue-700 dark:text-blue-400 underline-offset-4 hover:underline";
+  "font-medium text-blue-700 dark:text-blue-400 underline underline-offset-4 decoration-blue-700/40 dark:decoration-blue-400/50 hover:decoration-current";
 
 function SectionHeading({ kicker, title, id }: { kicker: string; title: string; id: string }) {
   return (
-    <div className="mb-6 lg:mb-10">
-      <p className="text-sm font-medium uppercase tracking-widest text-blue-700 dark:text-blue-400 mb-3">
+    <div className="mb-5">
+      <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-400 mb-3">
         {kicker}
       </p>
-      <h2 id={id} className="font-headline font-bold text-3xl lg:text-4xl tracking-tight">
+      <h2 id={id} className="font-headline font-bold text-3xl lg:text-4xl tracking-tight text-balance">
         {title}
       </h2>
     </div>
@@ -85,10 +65,11 @@ function SectionHeading({ kicker, title, id }: { kicker: string; title: string; 
 }
 
 export default async function HomePage() {
+  const lastYear = latestReportYear();
   const [{ index, total }, pageCount, covers] = await Promise.all([
-    getIndex(MAIN_DOCUMENT_TYPE),
-    getMainReportPageCount(),
-    getCoverImages(COVER_COUNT),
+    getIndex(MAIN_DOCUMENT_TYPE, lastYear),
+    getMainReportPageCount(lastYear),
+    getCoverImages(COVER_COUNT, lastYear),
   ]);
 
   const held = index.filter((j) => j.years.length > 0);
@@ -107,6 +88,7 @@ export default async function HomePage() {
   );
   const missing = expected.filter((j) => !j.years.includes(latestYear)).map((j) => j.jurisdiction);
 
+  const latestFederalYear = index.find((j) => j.jurisdiction === "Bund")?.years[0];
   const stats = [
     { value: numberFormat.format(total), label: "Jahresberichte" },
     { value: numberFormat.format(pageCount), label: "Seiten im Volltext" },
@@ -118,64 +100,47 @@ export default async function HomePage() {
     <>
       <LegacyHashRedirect />
 
-      <section className="relative isolate overflow-hidden bg-gray-950 text-white">
-        <div aria-hidden="true" className="absolute inset-0 -z-10">
-          <div className="absolute -inset-x-40 -top-24 -bottom-24 grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-12 gap-3 -rotate-6 origin-center opacity-60 grayscale">
-            {covers.map((c) => (
-              <Image
-                key={c.file_url}
-                src={c.file_url}
-                alt=""
-                width={160}
-                height={226}
-                sizes="(min-width: 1024px) 10vw, (min-width: 640px) 14vw, 18vw"
-                className="aspect-[1/1.414] w-full rounded-sm object-cover object-top shadow-lg"
-              />
-            ))}
-          </div>
-          <div className="absolute inset-0 bg-gray-950/80 lg:bg-transparent lg:bg-gradient-to-r lg:from-gray-950/85 lg:via-gray-950/60 lg:to-gray-950/5" />
-          <div className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-gray-950 via-gray-950/80 to-transparent" />
-        </div>
-
-        <div className="max-w-6xl mx-auto px-6 pt-20 pb-12 lg:pt-32 lg:pb-16">
-          <div className="max-w-3xl">
-            <p className="text-sm font-medium uppercase tracking-widest text-blue-300 mb-6">
-              Archiv der Verfassungsschutzberichte
-            </p>
-            <h1 className="font-headline font-bold text-5xl sm:text-6xl lg:text-7xl leading-[0.98] tracking-tight mb-8 text-balance">
-              Was der Verfassungs&shy;schutz aufschreibt.
-              {hasReports && (
-                <span className="block text-gray-400"> Seit {firstHeldYear}.</span>
-              )}
-            </h1>
-            <p className="text-lg lg:text-xl text-gray-300 leading-relaxed max-w-2xl mb-10">
-              Die Jahresberichte von Bundesamt und Landes&auml;mtern im
-              Volltext: durchsuchbar, vergleichbar, frei herunterladbar.
-            </p>
-            <div className="max-w-2xl">
-              <SearchForm size="lg" />
-              <p className="mt-4 text-sm text-gray-300">
-                <span className="mr-2">Zum Beispiel:</span>
-                {examples.map((ex, i) => (
-                  <span key={ex.q}>
+      <section className="bg-gray-950 text-white">
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 pt-12 sm:pt-16 lg:pt-20">
+          <div className="grid items-center gap-10 lg:grid-cols-[1.32fr_1fr] lg:gap-12">
+            <div className="min-w-0">
+              <p className="mb-5 text-xs sm:text-sm font-semibold uppercase tracking-[0.15em] text-gray-300">
+                Zivilgesellschaftliches Archiv
+              </p>
+              <h1 className="font-headline font-bold text-[clamp(1.75rem,8.75vw,4rem)] lg:text-[min(5.3vw,3.875rem)] leading-[1.08] tracking-tight">
+                Wen <mark className="bg-yellow-400 text-gray-950 px-1">erwähnt</mark> der{" "}
+                <span className="block">Verfassungs<wbr />schutz?</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-base sm:text-lg text-gray-200 leading-relaxed">
+                Durchsuche die Jahresberichte von Bund und Ländern.{" "}
+                <span className="sm:block">Lies jede Fundstelle im Original.</span>
+              </p>
+              <div className="mt-7 max-w-xl">
+                <SearchForm />
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                  <span className="text-gray-300">Beispiele</span>
+                  {examples.map((ex) => (
                     <Link
+                      key={ex.q}
                       href={`/suche?q=${encodeURIComponent(ex.q)}`}
-                      className="text-white underline decoration-gray-500 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300"
+                      className="py-1 underline decoration-gray-400 underline-offset-4 hover:text-yellow-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300"
                     >
                       {ex.label}
                     </Link>
-                    {i < examples.length - 1 && <span aria-hidden="true">, </span>}
-                  </span>
-                ))}
-              </p>
+                  ))}
+                </div>
+              </div>
             </div>
+            {covers.length > 0 && (
+              <ReportCovers key={covers.map(c => c.file_url).join("|")} covers={covers} />
+            )}
           </div>
 
-          <dl className="mt-16 lg:mt-24 grid grid-cols-2 lg:grid-cols-4 gap-y-8 border-t border-white/15 pt-8">
+          <dl className="mt-10 lg:mt-16 grid grid-cols-2 sm:grid-cols-4 gap-y-5 border-t border-white/25 py-6 lg:py-8">
             {stats.map((s) => (
-              <div key={s.label}>
-                <dt className="text-sm text-gray-400">{s.label}</dt>
-                <dd className="mt-1 font-headline font-bold text-3xl lg:text-4xl tracking-tight tabular-nums whitespace-nowrap">
+              <div key={s.label} className="flex flex-col-reverse gap-1">
+                <dt className="text-sm text-gray-300">{s.label}</dt>
+                <dd className="font-headline font-bold text-2xl md:text-3xl lg:text-4xl tracking-tight tabular-nums">
                   {s.value}
                 </dd>
               </div>
@@ -184,74 +149,81 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="archiv" className="py-20 lg:py-24">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="grid lg:grid-cols-3 gap-10 lg:gap-16">
-            <div>
-              <SectionHeading kicker="Bestand" title="Das Archiv auf einen Blick" id="archiv" />
-              <p className="text-gray-700 dark:text-gray-300 leading-relaxed mb-4">
-                Jede Zeile ist eine Beh&ouml;rde, jedes K&auml;stchen ein
-                Berichtsjahr. &Auml;ltere Berichte nehmen die &Auml;mter meist
-                von ihren Webseiten; viele L&uuml;cken lassen sich nur mit
-                Exemplaren aus Bibliotheken schlie&szlig;en. Wer einen
-                fehlenden Bericht hat, kann ihn &uuml;ber den{" "}
-                <Link href="/seite/kontakt" className={linkClass}>
-                  Kontakt
-                </Link>{" "}
-                schicken.
-              </p>
-              {hasReports && (
-                <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-                  <span className="font-medium text-gray-900 dark:text-gray-100">
-                    Neu im Archiv:
-                  </span>{" "}
-                  Berichtsjahr {latestYear},{" "}
-                  {missing.length === 0
-                    ? `vollständig für alle ${expected.length} Behörden.`
-                    : `${expected.length - missing.length} von ${expected.length} Behörden; es fehlen noch ${missing.join(", ")}.`}
-                </p>
-              )}
-            </div>
-            <div className="lg:col-span-2 lg:pt-2">
-              {hasReports && <CoverageMatrix index={index} minYear={minYear} maxYear={latestYear} />}
-              <p className="mt-6 text-sm">
-                <Link href="/berichte" className={linkClass}>
-                  Alle Berichte nach Beh&ouml;rde und Jahr
+      <section aria-labelledby="archiv" className="py-12 lg:py-20">
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 grid lg:grid-cols-3 gap-10 lg:gap-16">
+          <div>
+            <SectionHeading kicker="Bestand" title="Berichte nach Behörde und Jahr" id="archiv" />
+            <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+              Jedes Kästchen steht für ein Berichtsjahr. Wähle eine Zeile,
+              um die Berichte der Behörde zu öffnen.
+            </p>
+            {hasReports && (
+              <div className="my-6 border-y border-gray-200 dark:border-gray-800 py-5">
+                <Link
+                  href={`/berichte?min_year=${latestYear}&max_year=${latestYear}`}
+                  className={`inline-flex items-center gap-2 ${linkClass}`}
+                >
+                  Jahrgang {latestYear} öffnen <ArrowRight size={18} aria-hidden="true" />
                 </Link>
-              </p>
+                <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">
+                  {expected.length - missing.length} von {expected.length} Behörden im Archiv
+                </p>
+                {missing.length > 0 && (
+                  <details className="group mt-2 text-sm">
+                    <summary className="flex items-center gap-1 cursor-pointer font-medium">
+                      Welche fehlen?
+                      <ChevronDown size={16} aria-hidden="true" className="group-open:rotate-180" />
+                    </summary>
+                    <p className="mt-2 text-gray-700 dark:text-gray-300">{missing.join(", ")}</p>
+                  </details>
+                )}
+              </div>
+            )}
+            <div className="flex flex-col items-start gap-3 mt-5">
+              {latestFederalYear && (
+                <Link href={`/bund/${latestFederalYear}`} className={linkClass}>
+                  Bundesbericht {latestFederalYear} lesen
+                </Link>
+              )}
+              <Link href="/berichte" className={linkClass}>Alle Berichte ansehen</Link>
             </div>
+          </div>
+          <div className="min-w-0 lg:col-span-2">
+            {hasReports && <CoverageMatrix index={index} minYear={minYear} maxYear={latestYear} />}
+            <p className="mt-6 text-sm text-gray-600 dark:text-gray-400">
+              Viele ältere Berichte verschwinden von den Webseiten der Behörden.{" "}
+              <Link href="/seite/kontakt" className={linkClass}>Fehlenden Bericht melden</Link>
+            </p>
           </div>
         </div>
       </section>
 
-      <section aria-labelledby="verlaeufe" className="bg-gray-50 dark:bg-gray-900 border-y border-gray-200 dark:border-gray-800 py-20 lg:py-24">
+      <section aria-labelledby="verlaeufe" className="bg-gray-50 dark:bg-gray-900 border-y border-gray-200 dark:border-gray-800 py-12 lg:py-20">
         <div className="max-w-6xl mx-auto px-6">
-          <div className="grid lg:grid-cols-3 gap-6 lg:gap-16 items-end mb-10">
-            <div className="lg:col-span-2">
-              <SectionHeading kicker="Verläufe" title="Was der Verfassungsschutz wann besonders beachtet" id="verlaeufe" />
-            </div>
-            <p className="text-gray-700 dark:text-gray-300 leading-relaxed lg:mb-10">
-              Erw&auml;hnungen je 100.000 W&ouml;rter in allen
-              Jahresberichten. Die H&auml;ufigkeit zeigt, wor&uuml;ber die
-              Beh&ouml;rden schreiben, nicht, wie sich die Lage entwickelt.
-            </p>
-          </div>
+          <SectionHeading kicker="Analyse" title="Welche Begriffe tauchen wann auf?" id="verlaeufe" />
+          <p className="max-w-2xl text-gray-700 dark:text-gray-300 leading-relaxed mb-8">
+            Wir zählen die Nennungen auf den gefundenen Seiten der Jahresberichte,
+            auch in zusammengesetzten Wörtern. Die Kurven zeigen, worüber die Behörden
+            schreiben. Wie häufig etwas passiert, lässt sich daraus allein nicht ablesen.
+          </p>
           <div className="grid md:grid-cols-2 gap-6">
             {charts.map((c) => (
               <div
                 key={c.title}
-                className="bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg p-6"
+                className="bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-lg p-4 sm:p-6 min-w-0"
               >
                 <HomepageChart
                   title={c.title}
-                  subtitle="Erwähnungen je 100.000 Wörter"
+                  compare={c.compare}
+                  minYear={c.minYear}
+                  maxYear={lastYear}
                   queries={c.queries}
                 />
                 <Link
-                  href={`/analyse?${new URLSearchParams(c.queries.map((q) => ["q", q]))}`}
+                  href={`/analyse?${new URLSearchParams([...c.queries.map((q) => ["q", q]), ["min_year", String(c.minYear)], ["max_year", String(lastYear)]])}`}
                   className={`mt-4 inline-block text-sm ${linkClass}`}
                 >
-                  Werte als Tabelle<span className="sr-only">: {c.title}</span>
+                  Tabelle und Ländervergleich<span className="sr-only">: {c.title}</span>
                 </Link>
               </div>
             ))}
@@ -264,67 +236,36 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="zugaenge" className="py-20 lg:py-24">
+      <section aria-labelledby="kritisch" className="bg-gray-900 dark:bg-black text-white py-12 lg:py-20">
         <div className="max-w-6xl mx-auto px-6">
-          <SectionHeading kicker="Zugänge" title="Drei Wege in die Berichte" id="zugaenge" />
-          <ol className="grid md:grid-cols-3 gap-10">
-            {routes.map((r, i) => (
-              <li key={r.href} className="border-t-2 border-gray-900 dark:border-gray-100 pt-6">
-                <span aria-hidden="true" className="block font-headline font-bold text-sm tabular-nums text-gray-500 dark:text-gray-400 mb-3">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <h3 className="font-headline font-bold text-xl mb-3">{r.title}</h3>
-                <p className="text-gray-700 dark:text-gray-300 leading-relaxed mb-4">{r.text}</p>
-                <Link href={r.href} className={linkClass}>
-                  {r.cta}
+          <div className="grid lg:grid-cols-5 gap-6 lg:gap-16">
+            <div className="lg:col-span-2">
+              <p className="text-sm font-medium uppercase tracking-widest text-blue-300 mb-3">
+                Einordnung
+              </p>
+              <h2 id="kritisch" className="font-headline font-bold text-3xl lg:text-4xl tracking-tight">
+                Berichte kritisch lesen
+              </h2>
+            </div>
+            <div className="lg:col-span-3 text-gray-300 leading-relaxed">
+              <p>
+                Die Berichte geben die Sicht des Verfassungsschutzes wieder.
+                Eine Erwähnung allein sagt wenig aus. In welchem Zusammenhang
+                steht der Name? Hat die Behörde die Passage später geändert?
+              </p>
+              <p className="mt-4">
+                Für manche Berichte haben wir mehrere Fassungen archiviert.{" "}
+                <Link href="/suche?fruehere=1" className="text-blue-300 underline underline-offset-4">
+                  Frühere Fassungen in die Suche einbeziehen
                 </Link>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section aria-labelledby="kritisch" className="bg-gray-900 dark:bg-black text-white py-20 lg:py-24">
-        <div className="max-w-6xl mx-auto px-6 grid lg:grid-cols-5 gap-12 lg:gap-16">
-          <div className="lg:col-span-2">
-            <p className="text-sm font-medium uppercase tracking-widest text-blue-300 mb-3">
-              Einordnung
-            </p>
-            <h2 id="kritisch" className="font-headline font-bold text-3xl lg:text-4xl tracking-tight mb-6">
-              Quelle, nicht Wahrheit
-            </h2>
-            <p className="text-gray-300 leading-relaxed mb-6">
-              Der Verfassungsschutz ist ein Inlandsgeheimdienst und keine
-              neutrale Instanz. Seine Berichte zeigen, wen er beobachtet und
-              wie er dar&uuml;ber spricht. Wer sie liest, sollte sie
-              pr&uuml;fen, nicht &uuml;bernehmen. Dieses Archiv macht das
-              m&ouml;glich.
-            </p>
-            <Link href="/seite/ueber-uns" className="font-medium text-blue-300 underline-offset-4 hover:underline">
-              &Uuml;ber das Projekt und Stimmen dazu
-            </Link>
+              </p>
+            </div>
           </div>
-          <figure className="lg:col-span-3 lg:border-l lg:border-gray-700 lg:pl-16">
-            <blockquote className="font-serif text-2xl lg:text-3xl leading-snug text-gray-100">
-              &bdquo;Ihre Berichte sind das kleine bisschen Transparenz, das
-              der &Ouml;ffentlichkeit zugestanden wird. Jetzt wird es
-              erstmalig m&ouml;glich, sie gezielt l&auml;ngsschnittlich zu
-              analysieren.&ldquo;
-            </blockquote>
-            <figcaption className="mt-8 flex items-center gap-4">
-              <Image src="/avatars/ln.jpg" alt="" width={48} height={48} className="w-12 h-12 rounded-full" />
-              <span>
-                <span className="block font-bold">Linus Neumann</span>
-                <span className="block text-sm text-gray-400">
-                  Hacker und Sprecher des Chaos Computer Club
-                </span>
-              </span>
-            </figcaption>
-          </figure>
+          <Testimonials />
         </div>
       </section>
 
-      <section aria-labelledby="offene-daten" className="py-20 lg:py-24">
+      <section aria-labelledby="offene-daten" className="py-12 lg:py-20">
         <div className="max-w-6xl mx-auto px-6 grid lg:grid-cols-3 gap-10 lg:gap-16">
           <div>
             <SectionHeading kicker="Offene Daten" title="Alles zum Herunterladen" id="offene-daten" />

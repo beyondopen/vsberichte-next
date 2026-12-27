@@ -1,26 +1,18 @@
 'use client'
 
-import { useState, useCallback, useRef } from 'react'
+import { useCallback, useRef } from 'react'
+import { Search } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useAutocomplete } from '@/components/search/useAutocomplete'
 import AutocompleteList from '@/components/search/AutocompleteList'
 
-interface SearchFormProps {
-  defaultValue?: string
-  size?: 'sm' | 'lg'
-}
-
 /**
- * Homepage search: controlled input that navigates to /suche on submit,
+ * Homepage search: native input that navigates to /suche on submit,
  * with the shared autocomplete dropdown (useAutocomplete). Picking a
  * suggestion navigates immediately. Without JavaScript the plain GET form
  * submits to /suche as before.
  */
-export default function SearchForm({
-  defaultValue = '',
-  size = 'sm',
-}: SearchFormProps) {
-  const [query, setQuery] = useState(defaultValue)
+export default function SearchForm() {
   const router = useRouter()
 
   const submitSearch = useCallback(
@@ -35,41 +27,30 @@ export default function SearchForm({
   const wrapperRef = useRef<HTMLDivElement>(null)
   const ac = useAutocomplete({ onSelect: submitSearch, wrapperRef })
 
-  const inputClass =
-    size === 'lg'
-      ? 'w-full px-4 sm:px-5 py-3.5 rounded-lg text-base sm:text-lg text-gray-900 bg-white placeholder-gray-500 shadow-xl focus:outline-none focus:ring-4 focus:ring-blue-300'
-      : 'w-full px-4 py-3 rounded-lg text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'
-
-  const buttonClass =
-    size === 'lg'
-      ? 'px-5 sm:px-7 py-3.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300'
-      : 'px-6 py-3 bg-blue-700 text-white rounded-lg font-medium hover:bg-blue-800 transition-colors'
-
   return (
     <div ref={wrapperRef} className="relative">
       <form
         action="/suche"
         method="get"
-        className="flex gap-3"
+        role="search"
+        className="flex items-center rounded-lg p-1.5 bg-white shadow-lg"
         onSubmit={(e) => {
           e.preventDefault()
           ac.close()
-          submitSearch(query)
+          submitSearch(String(new FormData(e.currentTarget).get('q') ?? ''))
         }}
       >
         <label htmlFor="search-input" className="sr-only">
           Suchbegriff
         </label>
-        <div className="relative flex-1">
+        <div className="relative flex-1 min-w-0">
           <input
             id="search-input"
             name="q"
             type="search"
-            placeholder="Suchbegriff eingeben&#8230;"
-            value={query}
+            placeholder="Suchbegriff"
             {...ac.inputProps}
-            onChange={(e) => setQuery(e.target.value)}
-            className={inputClass}
+            className="w-full bg-white px-3 py-2.5 rounded text-base sm:text-lg text-gray-950 placeholder-gray-600 focus:outline-2 focus:outline-blue-700"
           />
           <AutocompleteList
             suggestions={ac.suggestions}
@@ -81,7 +62,11 @@ export default function SearchForm({
             onHover={ac.setActiveIndex}
           />
         </div>
-        <button type="submit" className={buttonClass}>
+        <button
+          type="submit"
+          className="flex items-center gap-2 rounded-md bg-yellow-400 px-4 sm:px-6 py-3 text-gray-950 font-semibold hover:bg-yellow-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+        >
+          <Search size={18} aria-hidden="true" className="hidden sm:block" />
           Suchen
         </button>
       </form>

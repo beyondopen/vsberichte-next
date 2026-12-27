@@ -42,7 +42,7 @@ export default function AutocompleteList({
           id={optionId(i)}
           role="option"
           aria-selected={i === activeIndex}
-          className={`px-4 py-2.5 text-sm cursor-pointer transition-colors ${
+          className={`px-4 py-2.5 text-sm wrap-anywhere cursor-pointer transition-colors ${
             i === activeIndex
               ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
               : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'

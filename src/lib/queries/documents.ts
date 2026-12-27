@@ -61,38 +61,33 @@ export interface JurisdictionIndex {
 /**
  * Get all jurisdictions with their available years (descending).
  * Returns the index data and total document count.
- * Optionally filters by document type.
- * Cached: used by the homepage, /berichte, /api and the sitemap; call sites
- * only pass fixed documentType values, so cache keys stay bounded.
+ * The grid and homepage share a year cutoff. The API includes all years.
  */
 export const getIndex = unstable_cache(
-  async (documentType?: string): Promise<{ index: JurisdictionIndex[]; total: number }> => {
-  let result
-  if (documentType) {
-    result = await pool.query<{ jurisdiction: string; year: number }>(
-      `SELECT d.jurisdiction, d.year FROM document d WHERE d.document_type = $1 AND d.language = $2 AND ${CURRENT_REPORT_SQL} ORDER BY d.jurisdiction, d.year DESC`,
-      [documentType, PRIMARY_LANGUAGE]
+  async (documentType?: string, maxYear?: number): Promise<{ index: JurisdictionIndex[]; total: number }> => {
+    const result = await pool.query<{ jurisdiction: string; year: number }>(
+      `SELECT d.jurisdiction, d.year FROM document d
+       WHERE ${CURRENT_REPORT_SQL}
+         AND ($1::text IS NULL OR (d.document_type = $1 AND d.language = $2))
+         AND ($3::int IS NULL OR d.year <= $3)
+       ORDER BY d.jurisdiction, d.year DESC`,
+      [documentType ?? null, PRIMARY_LANGUAGE, maxYear ?? null]
     )
-  } else {
-    result = await pool.query<{ jurisdiction: string; year: number }>(
-      `SELECT d.jurisdiction, d.year FROM document d WHERE ${CURRENT_REPORT_SQL} ORDER BY d.jurisdiction, d.year DESC`
-    )
-  }
 
-  const byJurisdiction = new Map<string, number[]>()
-  for (const row of result.rows) {
-    const years = byJurisdiction.get(row.jurisdiction) || []
-    years.push(row.year)
-    byJurisdiction.set(row.jurisdiction, years)
-  }
+    const byJurisdiction = new Map<string, number[]>()
+    for (const row of result.rows) {
+      const years = byJurisdiction.get(row.jurisdiction) || []
+      years.push(row.year)
+      byJurisdiction.set(row.jurisdiction, years)
+    }
 
-  const index: JurisdictionIndex[] = jurisdictions.map(j => ({
-    jurisdiction: j,
-    years: byJurisdiction.get(j) || [],
-  }))
+    const index: JurisdictionIndex[] = jurisdictions.map(j => ({
+      jurisdiction: j,
+      years: byJurisdiction.get(j) || [],
+    }))
 
-  const total = result.rowCount ?? 0
-  return { index, total }
+    const total = result.rowCount ?? 0
+    return { index, total }
   },
   ['document-index'],
   { revalidate: 3600, tags: ['corpus'] }
@@ -276,9 +271,10 @@ export async function getDocumentPages(documentId: number): Promise<DocumentPage
  * Total pages of all main reports.
  */
 export const getMainReportPageCount = unstable_cache(
-  async (): Promise<number> => {
+  async (maxYear?: number): Promise<number> => {
     const result = await pool.query<{ pages: string | null }>(
-      `SELECT SUM(d.num_pages) AS pages FROM document d WHERE ${MAIN_REPORT_SQL}`
+      `SELECT SUM(d.num_pages) AS pages FROM document d WHERE ${MAIN_REPORT_SQL} AND ($1::int IS NULL OR d.year <= $1)`,
+      [maxYear ?? null]
     )
     return parseInt(result.rows[0].pages ?? '0', 10)
   },
@@ -297,15 +293,15 @@ export interface CoverImage {
  * authorities and decades.
  */
 export const getCoverImages = unstable_cache(
-  async (limit: number): Promise<CoverImage[]> => {
+  async (limit: number, maxYear?: number): Promise<CoverImage[]> => {
     const result = await pool.query<CoverImage>(
       `SELECT p.file_url, d.jurisdiction, d.year
        FROM document d
        JOIN document_page p ON p.document_id = d.id AND p.page_number = 1
-       WHERE ${MAIN_REPORT_SQL}
+       WHERE ${MAIN_REPORT_SQL} AND ($2::int IS NULL OR d.year <= $2)
        ORDER BY md5(d.file_url)
        LIMIT $1`,
-      [limit]
+      [limit, maxYear ?? null]
     )
     return result.rows
   },
