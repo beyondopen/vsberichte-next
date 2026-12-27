@@ -11,6 +11,7 @@ import * as migration_20261208_145857_document_language_code from './20261208_14
 import * as migration_20261208_151444_unique_edition from './20261208_151444_unique_edition';
 import * as migration_20261208_175500_document_revisions from './20261208_175500_document_revisions';
 import * as migration_20261208_203000_document_sources from './20261208_203000_document_sources';
+import * as migration_20261227_011500_legal_pages from './20261227_011500_legal_pages';
 
 export const migrations = [
   {
@@ -77,5 +78,10 @@ export const migrations = [
     up: migration_20261208_203000_document_sources.up,
     down: migration_20261208_203000_document_sources.down,
     name: '20261208_203000_document_sources',
+  },
+  {
+    up: migration_20261227_011500_legal_pages.up,
+    down: migration_20261227_011500_legal_pages.down,
+    name: '20261227_011500_legal_pages',
   },
 ];

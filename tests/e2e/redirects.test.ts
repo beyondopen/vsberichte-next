@@ -5,6 +5,7 @@ const redirects: [string, string][] = [
   ['/trends', '/analyse'],
   ['/regional', '/analyse'],
   ['/impressum', '/seite/impressum'],
+  ['/datenschutz', '/seite/datenschutz'],
   ['/blog', '/news'],
   ['/blog/launch', '/news/launch-verfassungsschutzberichte-de-ist-online'],
   ['/blog/36c3', '/news/verfassungsschutzberichte-auf-dem-36c3'],

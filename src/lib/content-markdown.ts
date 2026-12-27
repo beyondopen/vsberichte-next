@@ -24,3 +24,10 @@ export function parsePost(file: string, text: string): Post {
 export function missingFields(post: Post, required: readonly string[]): string[] {
   return required.filter((key) => !post.meta[key]).map((key) => `${post.file}: ${key}`)
 }
+
+/** A targeted update must find each requested page exactly once before it writes anything. */
+export function selectPages(posts: Post[], slugs: readonly string[]) {
+  const invalid = slugs.filter(slug => posts.filter(p => p.meta.slug === slug).length !== 1)
+  if (invalid.length) throw new Error(`Missing or duplicate pages: ${invalid.join(', ')}`)
+  return posts.filter(post => typeof post.meta.slug === 'string' && slugs.includes(post.meta.slug))
+}

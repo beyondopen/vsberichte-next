@@ -187,13 +187,13 @@ News articles live as markdown in `content/news/`, images in
 `tags` (`[a, b]`) and `coverImage` are optional.
 
 ```sh
-npx tsx scripts/seed-news.ts
+npx tsx scripts/seed-content.ts
 ```
 
-creates or updates each article by slug and uploads its images once. Editing
-an article in the admin and running the script again overwrites the edit. The
-migration `import_news` ran the same import once in production; articles
-written in the admin afterwards need no file here.
+creates or updates each article and each page in `content/pages/` by slug.
+It overwrites admin edits to matching slugs. Use this on the local seed
+database only. The `legal_pages` migration updates just the imprint and
+privacy notice on an existing installation.
 
 ## Deployment
 
@@ -208,7 +208,9 @@ The app and the worker are built from this repository (`Dockerfile`,
 | `MEDIA_DIR` | uploads directory | – |
 | `WORKER_URL` | yes | – |
 
-`ANALYTICS_ENABLED=true` in the app environment adds the Matomo snippet.
+Leave `ANALYTICS_ENABLED` unset by default. Setting it to `true` offers
+opt-in statistics on the privacy page. Consent lasts until withdrawal or
+reload. Only the six main section paths can be sent to Matomo.
 Production runs pending migrations at server start (`prodMigrations`);
 locally use `npm run migrate`.
 

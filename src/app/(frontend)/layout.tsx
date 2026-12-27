@@ -1,5 +1,6 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import Analytics from "@/components/Analytics";
 
 export default function FrontendLayout({
   children,
@@ -15,7 +16,10 @@ export default function FrontendLayout({
         Zum Inhalt springen
       </a>
       <Navbar />
-      <main id="main-content">{children}</main>
+      <main id="main-content">
+        {children}
+        {process.env.ANALYTICS_ENABLED === "true" && <Analytics />}
+      </main>
       <Footer />
     </>
   );

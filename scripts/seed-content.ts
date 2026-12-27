@@ -2,6 +2,7 @@
  * Create or update CMS pages and news articles from content/pages and content/news, images included.
  * Run with: npx tsx scripts/seed-content.ts
  */
+import 'dotenv/config'
 import { getPayload } from 'payload'
 import config from '../src/payload.config'
 import { importNews, importPages } from '../src/lib/content-import'

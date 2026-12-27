@@ -10,6 +10,7 @@ import { getIndex, getMainReportPageCount, getCoverImages } from "@/lib/queries/
 import Testimonials from "@/components/Testimonials";
 import ReportCovers from "@/components/ReportCovers";
 import { MAIN_DOCUMENT_TYPE } from "@/lib/variants";
+import { PRIVACY_URL } from "@/lib/site";
 
 const numberFormat = new Intl.NumberFormat("de-DE");
 
@@ -333,27 +334,33 @@ export default async function HomePage() {
               .
             </p>
           </div>
-          <form method="post" action="https://listen.daten.cool/subscription/form" className="flex flex-col sm:flex-row gap-3">
+          <form method="post" action="https://listen.daten.cool/subscription/form" className="grid gap-3" aria-describedby="newsletter-privacy">
             <input type="hidden" name="nonce" />
             <input type="hidden" name="l" value="4539a1e9-ea50-4a91-bd6e-6730ea3eedd0" />
-            <label htmlFor="email-input" className="sr-only">
-              E-Mail-Adresse
-            </label>
-            <input
-              id="email-input"
-              type="email"
-              name="email"
-              autoComplete="email"
-              placeholder="name@beispiel.de"
-              required
-              className="flex-1 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-            <button
-              type="submit"
-              className="px-6 py-3 bg-blue-700 text-white rounded-lg font-medium hover:bg-blue-800 transition-colors whitespace-nowrap"
-            >
-              Abonnieren
-            </button>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <label htmlFor="email-input" className="sr-only">
+                E-Mail-Adresse
+              </label>
+              <input
+                id="email-input"
+                type="email"
+                name="email"
+                autoComplete="email"
+                placeholder="name@beispiel.de"
+                required
+                className="min-w-0 flex-1 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+              <button
+                type="submit"
+                className="px-6 py-3 bg-blue-700 text-white rounded-lg font-medium hover:bg-blue-800 transition-colors whitespace-nowrap"
+              >
+                Abonnieren
+              </button>
+            </div>
+            <p id="newsletter-privacy" className="text-sm text-gray-700 dark:text-gray-300">
+              Erst nach Bestätigung per E-Mail erhalten Sie den Newsletter. Jederzeit abbestellbar.{" "}
+              <Link href={PRIVACY_URL} className={linkClass}>Datenschutz beim Newsletter</Link>
+            </p>
           </form>
         </div>
       </section>

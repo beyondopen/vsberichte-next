@@ -1,5 +1,20 @@
 import { describe, it, expect } from 'vitest'
-import { parsePost, missingFields, NEWS_REQUIRED, PAGE_REQUIRED } from '@/lib/content-markdown'
+import { parsePost, missingFields, NEWS_REQUIRED, PAGE_REQUIRED, selectPages } from '@/lib/content-markdown'
+
+describe('targeted page migrations', () => {
+  const posts = ['faq', 'impressum', 'datenschutz'].map(slug =>
+    parsePost(`${slug}.md`, `---\ntitle: T\nslug: ${slug}\n---\nText`))
+
+  it('leaves unrelated CMS pages alone', () => {
+    expect(selectPages(posts, ['impressum', 'datenschutz'])).toEqual(posts.slice(1))
+    expect(selectPages(posts, [])).toEqual([])
+  })
+
+  it('rejects all missing and ambiguous pages together', () => {
+    expect(() => selectPages([posts[1], posts[1]], ['impressum', 'datenschutz']))
+      .toThrow('Missing or duplicate pages: impressum, datenschutz')
+  })
+})
 
 describe('parsePost', () => {
   it('reads quoted strings, dates and tag lists', () => {

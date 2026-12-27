@@ -18,60 +18,45 @@ and `.avif`, new: `.png`). `wordpos/` is shared by file name.
 
 ## Blockers
 
-1. **Admin account.** Payload has no user, so `/admin/create-first-user` is
-   open to anyone. Create the account before anything else.
-2. **Analytics.** The Matomo snippet renders only if `ANALYTICS_ENABLED=true`
-   is set in the app environment; `vsb-next` does not set it.
-
-Both databases hold the same 662 main reports. The volume has 672 PDFs: the
-other ten are variants the old site never ingested, seven federal short
-versions (`vsbericht-<year>-kurzfassung.pdf`) and three English Berlin
-reports (`vsbericht-be-<year>_en.pdf`).
+1. **Admin account.** Confirm the existing account has admin access and
+   first-user registration is closed.
+2. **Legal review.** Confirm editorial responsibility under § 18 MStV
+   with the operator, including the name and address if applicable.
+   Review the legal basis for searchable personal data in historical
+   documents, including Articles 9 and 10 GDPR. Confirm hosting, mail
+   processing, backups and deletion periods with the operator. Review
+   whether URL parameters can be omitted from both local and central logs
+   before switching, as even autocomplete requests can contain names.
+3. **Analytics.** Keep statistics off. Agree on retention and deletion of
+   existing Matomo visits separately before offering opt-in statistics.
 
 ## Steps
 
-### 1. Deploy the current code
+### 1. Prepare and deploy the current code
 
-The deploy runs the migrations at start-up: prefix search, the language
-column on `document`, and the language code in the Payload collection.
+Before deploying, compare and back up the CMS entries for `impressum` and
+`datenschutz`. Resolve any intervening editorial changes. On a database copy
+run the pending migrations and verify that `legal_pages` updates only these
+two slugs from `content/pages/`. Its rollback keeps both texts. Restore
+the saved entries separately if the wording needs reverting.
 
-Check: `tsc`, `eslint`, `vitest` and Playwright green locally; after the
-deploy, `/bund/2023` renders, `/api/bund/2023` reports `"language": "de"`,
-and a search for a stem such as `antifa` finds compounds.
+Check type checking, lint, Vitest and Playwright locally. After approval,
+deploy the app. It runs pending migrations at startup. Check that
+`/bund/2023` renders, `/api/bund/2023` reports German as its language,
+and searching for a stem such as `antifa` finds compounds.
 
-### 2. Ingest the variants
+### 2. Reconcile the archive
 
-Dry run: list the PDFs on the volume without a row in `vsb-next-db`:
+On 27 December 2026 the preview held 662 German annual reports, 18 current
+variants, 24 earlier states and no additional publications. Compare the
+current inventory against the files on the volume before making changes.
+Count each group separately. Compare the number of page rows for each
+document with its declared page count. Investigate discrepancies before
+running any import. Keep unapproved candidates outside the served volume.
 
-```sh
-ls <data volume>/pdfs > on-disk.txt
-# compare with: SELECT file_url FROM document
-```
-
-The list must contain exactly the ten variants above. Ingestion writes page
-images and word positions under their own file names, so nothing of the
-main reports is touched. Then, in `vsb-next-worker`:
-
-```sh
-python ingest.py 'vsbericht-*-kurzfassung'
-python ingest.py 'vsbericht-*_en'
-```
-
-Legacy mode commits the `document` row before its pages. If a run fails
-halfway, delete that row before retrying, or the retry fails on the
-existing document.
-
-Rebuild the text archive, which lists the documents of the database (the PDF
-archive covers the volume and already holds the variants):
-
-```sh
-python create_zips.py
-```
-
-After the run, trigger `POST /api/revalidate` with the `x-revalidate-secret`
-header. Check: 672 documents, ten of them variants with `num_pages` equal to
-their page rows; `/bund/2025/kurzfassung` and `/berlin/2008/en` render; the
-analysis numbers for a term match those before the run.
+Check that `/bund/2025/kurzfassung` and `/berlin/2008/en` render.
+Verify the download archives and confirm that the analyses still use
+only current German annual reports.
 
 ### 3. Yearly workflow in the new system
 
@@ -80,10 +65,9 @@ Uploads through the Payload admin remain possible for single documents.
 
 ### 4. Content pages
 
-`content/pages/` holds imprint, FAQ, about and contact with the old site's
-texts; the migration `import_pages` upserts them by slug at start-up, as
-`import_news` did for the four posts. Check: `/seite/faq`, `/seite/ueber-uns`
-with its four quotes, and the former homepage anchors such as `/#faq`.
+Check the local pages through the footer and the newsletter form, also
+without JavaScript. Review `/seite/faq`, the four quotes on
+`/seite/ueber-uns` and legacy anchors such as `/#faq`.
 
 ### 5. Switch the domain
 
@@ -91,8 +75,8 @@ In the infrastructure repository's app definitions:
 
 - move `verfassungsschutzberichte.de` and the `www.` redirect from `vsb` to
   `vsb-next`, keep the old app's internal hostname;
-- set `ANALYTICS_ENABLED=true` on `vsb-next` (the canonical base URL is
-  already `https://verfassungsschutzberichte.de`);
+- leave `ANALYTICS_ENABLED` unset on `vsb-next` and verify that no request
+  goes to Matomo with or without JavaScript;
 - drop `add_header X-Robots-Tag "noindex, nofollow"` from the `vsb-next`
   nginx snippet, or search engines delist the site;
 - point the onion service at the new app's hostname.

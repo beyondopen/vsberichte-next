@@ -145,9 +145,9 @@ export default function Footer() {
             >
               Impressum
             </Link>
-            <a href={PRIVACY_URL} className="hover:text-white transition-colors">
+            <Link href={PRIVACY_URL} className="hover:text-white transition-colors">
               Datenschutz
-            </a>
+            </Link>
           </div>
         </div>
       </div>

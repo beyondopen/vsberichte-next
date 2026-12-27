@@ -27,16 +27,29 @@ test.describe('CMS pages from content/pages', () => {
     expect(await key.text()).toContain('BEGIN PGP PUBLIC KEY BLOCK')
   })
 
-  test('imprint names the operator', async ({ page }) => {
+  test('imprint lists the current board, register and contact information', async ({ page }) => {
     await page.goto('/seite/impressum')
     await expect(page.getByText('Open Knowledge Foundation Deutschland e.V.')).toBeVisible()
+    const article = page.locator('article')
+    for (const text of ['VR 30468 B', 'DE278022128', 'Elina Eickstädt', 'Fiona Krakenbürger']) {
+      await expect(article).toContainText(text)
+    }
+    await expect(article.getByRole('link', { name: /Telefon/ })).toHaveAttribute('href', 'tel:+493097894230')
   })
 
-  test('privacy link goes to the operator policy', async ({ page, request }) => {
+  test('footer and signup point to the local archive policy', async ({ page, request }) => {
     await page.goto('/')
-    await expect(page.locator('footer').getByRole('link', { name: 'Datenschutz' })).toHaveAttribute('href', /okfn\.de\/impressum/)
+    for (const area of ['footer', '#newsletter form']) {
+      await expect(page.locator(area).getByRole('link', { name: /Datenschutz/ })).toHaveAttribute('href', '/seite/datenschutz')
+    }
     const res = await request.get('/seite/datenschutz', { maxRedirects: 0 })
-    expect(res.headers().location).toMatch(/okfn\.de\/impressum/)
+    expect(res.status()).toBe(200)
+    await page.locator('footer').getByRole('link', { name: 'Datenschutz' }).click()
+    await expect(page).toHaveURL('/seite/datenschutz')
+    for (const text of ['Suchbegriffe', '183 Tage', 'listen.daten.cool', 'dark-mode', 'Art. 21 DSGVO']) {
+      await expect(page.locator('article')).toContainText(text)
+    }
+    await expect(page.getByRole('link', { name: 'datenschutz@okfn.de' }).first()).toHaveAttribute('href', 'mailto:datenschutz@okfn.de')
   })
 })
 

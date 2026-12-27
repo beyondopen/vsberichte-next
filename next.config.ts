@@ -19,9 +19,9 @@ const nextConfig: NextConfig = {
           value: [
             "default-src 'self'",
             // React's development build needs eval for its debugging features.
-            `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''} https://matomo.daten.cool`,
+            `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`,
             "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: https://matomo.daten.cool",
+            "img-src 'self' data:",
             "font-src 'self'",
             "connect-src 'self' https://matomo.daten.cool",
             "form-action 'self' https://listen.daten.cool",
@@ -45,6 +45,7 @@ const nextConfig: NextConfig = {
       { source: '/trends', destination: '/analyse', permanent: true },
       { source: '/regional', destination: '/analyse', permanent: true },
       { source: '/impressum', destination: '/seite/impressum', permanent: true },
+      { source: '/datenschutz', destination: PRIVACY_URL, permanent: true },
       // Blog posts became news articles with longer slugs.
       { source: '/blog', destination: '/news', permanent: true },
       { source: '/blog/launch', destination: '/news/launch-verfassungsschutzberichte-de-ist-online', permanent: true },
@@ -53,8 +54,6 @@ const nextConfig: NextConfig = {
       { source: '/blog/neue-berichte-neues-feature', destination: '/news/neue-berichte-neues-feature', permanent: true },
       // Blog images were uploaded to the media collection under the same file names.
       { source: '/blog/images/:file', destination: '/cms/media/file/:file', permanent: true },
-      // The operator's privacy policy covers the site.
-      { source: '/seite/datenschutz', destination: PRIVACY_URL, permanent: false },
     ]
   },
 }

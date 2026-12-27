@@ -3,7 +3,7 @@ import path from 'node:path'
 import type { Payload, PayloadRequest } from 'payload'
 import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
 import { editorFeatures } from './editor-features'
-import { missingFields, NEWS_REQUIRED, PAGE_REQUIRED, parsePost, type Post } from './content-markdown'
+import { missingFields, NEWS_REQUIRED, PAGE_REQUIRED, parsePost, selectPages, type Post } from './content-markdown'
 
 export const NEWS_DIR = path.resolve(process.cwd(), 'content/news')
 export const PAGES_DIR = path.resolve(process.cwd(), 'content/pages')
@@ -36,12 +36,12 @@ export async function importNews({ payload, req, dir = NEWS_DIR, log = console.l
   })
 }
 
-/** Creates or updates every CMS page in `dir` by slug; images as in importNews. */
-export async function importPages({ payload, req, dir = PAGES_DIR, log = console.log }: Args): Promise<string[]> {
+/** Creates or updates CMS pages by slug, optionally limited to a named subset. */
+export async function importPages({ payload, req, dir = PAGES_DIR, log = console.log, only }: Args & { only?: readonly string[] }): Promise<string[]> {
   return importMarkdown(payload, req, dir, log, 'pages', PAGE_REQUIRED, async (post, content) => {
     const { title, slug } = post.meta as Record<string, string>
     return { title, slug, content }
-  })
+  }, only)
 }
 
 type UpsertMedia = (relPath: string, alt: string) => Promise<number | string>
@@ -54,8 +54,10 @@ async function importMarkdown(
   collection: Collection,
   required: readonly string[],
   toData: (post: Post, content: ReturnType<typeof convertMarkdownToLexical>, upsertMedia: UpsertMedia) => Promise<Record<string, unknown>>,
+  only?: readonly string[],
 ): Promise<string[]> {
-  const posts = readPosts(dir)
+  const all = readPosts(dir)
+  const posts = only ? selectPages(all, only) : all
 
   const missing = posts.flatMap((p) => missingFields(p, required))
   if (missing.length > 0) throw new Error(`Missing required frontmatter:\n${missing.join('\n')}`)
